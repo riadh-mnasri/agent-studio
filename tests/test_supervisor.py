@@ -106,6 +106,8 @@ class SupervisorTest(unittest.TestCase):
             key = run["id"]
             self.wait_for(lambda: self.json_request(f"/api/log/{key}")[1]["log"] == prompt + "\n")
 
+            self.assertEqual(self.json_request(f"/api/log/{key}?limit=3")[1]["log"], (prompt + "\n")[-3:])
+
             if engine == "Claude Code":
                 status, response = self.json_request(f"/api/stop/{key}", {})
                 self.assertEqual(status, 200)

@@ -23,16 +23,17 @@
     <div class="top"><span>Console <span class="divider">/</span> Activité</span><span class="local-label">Espace local</span></div>
     <div class="content">
       <header class="hero">
-        <div><h1>Exécutions</h1><p>Pilote tes agents et suis chaque tâche jusqu’à sa fin.</p></div>
+        <div><h1>Équipe d’agents</h1><p>Assigne des missions et suis le travail de ton équipe en direct.</p></div>
         <button class="primary" id="new-run" type="button" disabled><span aria-hidden="true">＋</span> Nouvelle exécution</button>
       </header>
       <section class="agent-section" id="agents" aria-labelledby="agents-title">
-        <div class="team-heading"><h2 id="agents-title">Ton équipe</h2><span id="team-summary"></span></div>
+        <div class="team-heading"><h2 id="agents-title">Postes de travail</h2><span id="team-summary" class="team-summary"></span></div>
         <div class="agent-grid">
           <article class="agent-card" data-engine="Codex" data-avatar="codex">
             <div class="portrait">
+              <span class="portrait-fallback" aria-hidden="true">CX</span>
               <img src="/assets/codex.jpg" alt="" width="480" height="640">
-              <span class="portrait-credit">Portrait virtuel</span>
+              <span class="portrait-credit">Collaborateur virtuel</span>
             </div>
             <div class="agent-info">
               <div class="agent-name"><h3>Codex</h3><span class="badge agent-state">Connexion…</span></div>
@@ -42,6 +43,10 @@
                 <p class="mission-empty">Aucune mission assignée.</p>
                 <button class="mission-link" type="button" hidden></button>
                 <p class="mission-status" hidden></p>
+                <div class="mission-activity" hidden>
+                  <div class="activity-label"><span class="activity-dot" aria-hidden="true"></span> Dernière sortie</div>
+                  <p class="activity-line"></p>
+                </div>
               </div>
               <div class="agent-actions">
                 <button class="primary agent-launch" type="button" aria-label="Assigner une mission à Codex" disabled>Assigner une mission</button>
@@ -51,8 +56,9 @@
           </article>
           <article class="agent-card" data-engine="Claude Code" data-avatar="claude">
             <div class="portrait">
+              <span class="portrait-fallback" aria-hidden="true">CC</span>
               <img src="/assets/claude.jpg" alt="" width="480" height="640">
-              <span class="portrait-credit">Portrait virtuel</span>
+              <span class="portrait-credit">Collaborateur virtuel</span>
             </div>
             <div class="agent-info">
               <div class="agent-name"><h3>Claude Code</h3><span class="badge agent-state">Connexion…</span></div>
@@ -62,6 +68,10 @@
                 <p class="mission-empty">Aucune mission assignée.</p>
                 <button class="mission-link" type="button" hidden></button>
                 <p class="mission-status" hidden></p>
+                <div class="mission-activity" hidden>
+                  <div class="activity-label"><span class="activity-dot" aria-hidden="true"></span> Dernière sortie</div>
+                  <p class="activity-line"></p>
+                </div>
               </div>
               <div class="agent-actions">
                 <button class="primary agent-launch" type="button" aria-label="Assigner une mission à Claude Code" disabled>Assigner une mission</button>

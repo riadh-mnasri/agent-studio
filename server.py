@@ -8,7 +8,7 @@ import subprocess
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 APP = Path(__file__).resolve().parent
 WORKSPACE = APP.parent
@@ -126,7 +126,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed_host():
             return
         refresh()
-        path = urlsplit(self.path).path
+        url = urlsplit(self.path)
+        path = url.path
         if path == "/api":
             self.reply(200, {"token": TOKEN, "workspace": str(WORKSPACE),
                              "engines": {k: bool(shutil.which(v[0])) for k, v in COMMANDS.items()},
@@ -134,10 +135,14 @@ class Handler(BaseHTTPRequestHandler):
         elif path.startswith("/api/log/") and (key := path.split("/")[-1]) in runs:
             log_path = DATA / f"{key}.log"
             content = ""
+            limit = 120_000
+            requested = parse_qs(url.query).get("limit", [""])[0]
+            if requested.isascii() and requested.isdecimal() and len(requested) <= 6:
+                limit = min(limit, max(1, int(requested)))
             if log_path.exists():
                 with log_path.open("rb") as log:
-                    log.seek(max(0, log_path.stat().st_size - 120_000))
-                    content = log.read(120_000).decode(errors="replace")
+                    log.seek(max(0, log_path.stat().st_size - limit))
+                    content = log.read(limit).decode(errors="replace")
             self.reply(200, {"log": content})
         elif path in STATIC_FILES:
             filename, mime = STATIC_FILES[path]

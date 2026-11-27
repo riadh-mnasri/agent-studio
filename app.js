@@ -26,6 +26,16 @@ let busy = false;
 let listSnapshot;
 let logSnapshot = '';
 let logRequest = 0;
+const missionOutput = new Map();
+
+function cleanLog(content) {
+  return content.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '');
+}
+
+function latestOutput(content) {
+  return cleanLog(content).trim().split(/\r?\n/).reverse()
+    .map(line => line.trim()).find(line => /[\p{L}\p{N}]/u.test(line))?.slice(0, 250) ?? '';
+}
 
 const isActive = run => ['En cours', 'Arrêt en cours'].includes(run.status);
 
@@ -101,11 +111,20 @@ function renderTeam() {
     link.dataset.runId = mission?.id ?? '';
     link.textContent = mission?.name ?? '';
     note.hidden = !mission;
-    note.textContent = mission ? mission.status : '';
+    note.textContent = mission?.status ?? '';
+    const activity = card.querySelector('.mission-activity');
+    activity.hidden = !(available && active.length);
+    if (!activity.hidden) {
+      card.querySelector('.activity-line').textContent =
+        missionOutput.get(mission.id) || 'En attente de la première sortie…';
+    }
     const end = mission?.ended ?? (mission && isActive(mission) ? Date.now() / 1000 : null);
     card.querySelector('.mission-time').textContent = mission && end !== null ? elapsed(mission.started, end) : '';
   }
-  byId('team-summary').textContent = online ? working + ' / ' + agentCards.length + ' en mission' : '';
+  const summary = byId('team-summary');
+  summary.dataset.active = String(working > 0);
+  summary.textContent = !online ? 'Poste hors ligne' : working === 0 ? 'Aucune mission en cours' :
+    working + (working === 1 ? ' agent au travail' : ' agents au travail');
 }
 
 function render() {
@@ -189,7 +208,7 @@ async function loadLog(id) {
   if (selected !== id || request !== logRequest) return;
   logSnapshot = content;
   download.disabled = !content;
-  const updated = content.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, '') || 'Aucune sortie pour le moment.';
+  const updated = cleanLog(content) || 'Aucune sortie pour le moment.';
   if (log.textContent === updated) return;
   const follow = log.scrollHeight - log.clientHeight - log.scrollTop < 24;
   log.textContent = updated;
@@ -234,7 +253,19 @@ async function refresh() {
   byId('directory-hint').textContent = 'Dans ' + state.workspace;
   applyConnection();
   render();
-  if (selected) await loadLog(selected);
+  const activeIds = agentCards.map(card => runs.find(run =>
+    run.engine === card.dataset.engine && isActive(run))?.id).filter(Boolean);
+  const current = new Set(activeIds);
+  for (const id of missionOutput.keys()) {
+    if (!current.has(id)) missionOutput.delete(id);
+  }
+  const outputs = activeIds.map(async id => {
+    const {log: content} = await api('/api/log/' + id + '?limit=2400');
+    missionOutput.set(id, latestOutput(content));
+  });
+  if (selected) outputs.push(loadLog(selected));
+  await Promise.allSettled(outputs);
+  renderTeam();
 }
 
 async function poll() {
@@ -269,6 +300,10 @@ function openLaunch(run, preferredEngine) {
 
 newRun.addEventListener('click', () => openLaunch());
 for (const card of agentCards) {
+  const portrait = card.querySelector('img');
+  const hideUnavailablePortrait = () => { portrait.hidden = true; };
+  portrait.addEventListener('error', hideUnavailablePortrait);
+  if (portrait.complete && !portrait.naturalWidth) hideUnavailablePortrait();
   card.querySelector('.agent-launch').addEventListener('click', () => openLaunch(null, card.dataset.engine));
   card.querySelector('.mission-link').addEventListener('click', event => select(event.currentTarget.dataset.runId));
   card.querySelector('.agent-runs').addEventListener('click', () => {
