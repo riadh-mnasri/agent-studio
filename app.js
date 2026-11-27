@@ -15,6 +15,43 @@ const filter = byId('filter');
 const search = byId('search');
 const engines = form.elements.engine;
 const agentCards = [...document.querySelectorAll('.agent-card')];
+const missionCategory = byId('mission-category');
+const missionLibrary = byId('mission-library');
+const missionTemplates = [
+  {category: 'Développement', name: 'Revoir mes changements Git', directory: '', engine: 'Codex',
+    description: 'Identifier les régressions possibles avant un commit.',
+    prompt: 'Examine le diff et les changements locaux. Classe les risques de régression par gravité, donne les références fichier et ligne et propose les vérifications à effectuer. Ne modifie aucun fichier.'},
+  {category: 'Développement', name: 'Passer un projet Kotlin au crible', directory: 'kotlin-training', engine: 'Codex',
+    description: 'Repérer les points fragiles dans le code et les tests.',
+    prompt: 'Inspecte le projet Kotlin. Cherche les cas limites de nullabilité, les erreurs métier mal traitées et les tests manquants. Donne trois améliorations prioritaires, étayées par des exemples du dépôt. Ne modifie aucun fichier.'},
+  {category: 'Développement', name: 'Préparer une release', directory: '', engine: 'Claude Code',
+    description: 'Préparer les notes de version et une liste de vérification.',
+    prompt: 'Lis l’historique Git récent et la documentation. Prépare un brouillon de notes de version, une checklist avant publication et les points à vérifier manuellement. Décris les informations manquantes. Ne publie rien et ne modifie aucun fichier.'},
+  {category: 'Développement', name: 'Vérifier le guide de démarrage', directory: 'agent-studio', engine: 'Claude Code',
+    description: 'Repérer les étapes ambiguës pour un nouvel utilisateur.',
+    prompt: 'Compare le README et la documentation avec le code actuel. Liste les prérequis manquants, les commandes à corriger et les différences entre les fonctionnalités annoncées et disponibles. Propose le texte des corrections dans le rapport. Ne modifie aucun fichier.'},
+  {category: 'Échecs', name: 'Vérifier une leçon RiaChess', directory: 'riachess', engine: 'Codex',
+    description: 'Contrôler les positions, la notation et les explications.',
+    prompt: 'Choisis la leçon d’échecs modifiée le plus récemment dans le dépôt. Vérifie la cohérence des FEN, de la notation et des explications. Utilise les outils locaux déjà disponibles pour vérifier la légalité des coups. Signale ce que tu ne peux pas confirmer. Ne modifie aucun fichier.'},
+  {category: 'Échecs', name: 'Préparer trois exercices progressifs', directory: 'theory-master', engine: 'Codex',
+    description: 'Trouver des exercices adaptés à un même thème.',
+    prompt: 'Choisis un thème présent dans le catalogue local. Sélectionne trois exercices existants de difficulté croissante. Pour chacun, donne la référence, une consigne courte, un indice et la solution issue des sources locales. Ne modifie aucun fichier.'},
+  {category: 'Contenu', name: 'Préparer trois Shorts d’échecs', directory: 'riachess', engine: 'Claude Code',
+    description: 'Transformer les leçons existantes en scripts courts.',
+    prompt: 'Repère trois leçons locales pouvant devenir des Shorts de 30 à 45 secondes. Pour chacune, propose un titre, une accroche, le déroulé, la voix off et une description. Appuie-toi sur les positions et solutions du dépôt. Ne publie rien et ne modifie aucun fichier.'},
+  {category: 'Contenu', name: 'Écrire un post LinkedIn technique', directory: 'agentic-academy', engine: 'Claude Code',
+    description: 'Partir d’un exemple concret sur les agents IA.',
+    prompt: 'Identifie un exemple concret lié aux agents IA dans le dépôt. Rédige un brouillon LinkedIn en français avec une accroche, une explication courte, un exemple et une question finale. Cite la source locale de l’exemple. Ne publie rien et ne modifie aucun fichier.'},
+  {category: 'Contenu', name: 'Préparer une démo de cinq minutes', directory: 'agent-studio', engine: 'Claude Code',
+    description: 'Préparer un déroulé, les manipulations et un plan de secours.',
+    prompt: 'Lis les fonctionnalités et la documentation. Prépare une démo de cinq minutes avec le fil conducteur, les actions à montrer et un plan de secours si un assistant est indisponible. Indique les éléments à préparer avant la démo. Ne lance aucune exécution et ne modifie aucun fichier.'},
+  {category: 'Produit', name: 'Auditer une interface mobile', directory: 'agent-studio', engine: 'Codex',
+    description: 'Trouver les difficultés de navigation sur petit écran.',
+    prompt: 'Examine le HTML, le CSS et le JavaScript côté mobile. Analyse les zones tactiles, la navigation clavier, la lisibilité, les débordements et les états vides. Classe les problèmes avec leurs références et propose une vérification pour chacun. Ne modifie aucun fichier.'},
+  {category: 'Produit', name: 'Préparer le point projet de la semaine', directory: 'agent-studio', engine: 'Claude Code',
+    description: 'Résumer le travail récent et proposer les trois priorités.',
+    prompt: 'Analyse les commits et la documentation locale des sept derniers jours. Rédige un point projet avec les changements livrés, les sujets en attente et trois priorités. Appuie chaque point sur un commit ou un fichier. Ne publie rien et ne modifie aucun fichier.'},
+];
 const clearAgent = byId('clear-agent');
 const avatarByEngine = Object.fromEntries(agentCards.map(card => [card.dataset.engine, card.dataset.avatar]));
 let agentFilter;
@@ -59,6 +96,35 @@ function showError(error, id = 'error') {
   const message = byId(id);
   message.textContent = error?.message ?? '';
   message.hidden = !error;
+}
+
+function renderMissionLibrary() {
+  const category = missionCategory.value;
+  const visible = missionTemplates.filter(mission => category === 'all' || mission.category === category);
+  missionLibrary.replaceChildren();
+  for (const mission of visible) {
+    const card = document.createElement('article');
+    card.className = 'library-card';
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = mission.category;
+    const name = document.createElement('h3');
+    name.textContent = mission.name;
+    const description = document.createElement('p');
+    description.textContent = mission.description;
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'secondary';
+    action.textContent = 'Préparer la mission';
+    action.setAttribute('aria-label', 'Préparer la mission ' + mission.name);
+    action.addEventListener('click', () => {
+      const available = Object.keys(installed).filter(engine => installed[engine]);
+      const engine = available.includes(mission.engine) ? mission.engine : available[0] ?? mission.engine;
+      openLaunch({...mission, engine});
+    });
+    card.append(badge, name, description, action);
+    missionLibrary.append(card);
+  }
 }
 
 function applyConnection() {
@@ -467,6 +533,11 @@ function markNavigation() {
     else link.removeAttribute('aria-current');
   }
 }
+for (const category of new Set(missionTemplates.map(mission => mission.category))) {
+  missionCategory.add(new Option(category, category));
+}
+missionCategory.addEventListener('change', renderMissionLibrary);
+renderMissionLibrary();
 window.addEventListener('hashchange', markNavigation);
 markNavigation();
 render();

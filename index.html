@@ -15,6 +15,7 @@
     <nav aria-label="Navigation principale">
       <a href="#activity"><span aria-hidden="true">◫</span> Activité</a>
       <a href="#agents"><span aria-hidden="true">✦</span> Agents</a>
+      <a href="#missions"><span aria-hidden="true">◇</span> Missions</a>
       <a href="#environments"><span aria-hidden="true">▤</span> Environnements</a>
     </nav>
     <div class="sidebar-footer"><span class="connection-dot" id="indicator"></span><span id="connection" role="status">Connexion…</span></div>
@@ -104,6 +105,13 @@
           <div id="runs" class="runs"></div>
         </section>
       </div>
+      <section class="panel mission-library" id="missions" aria-labelledby="missions-title">
+        <div class="panel-head library-head">
+          <div><h2 id="missions-title">Missions prêtes à assigner</h2><p class="muted">Choisis une mission, puis adapte le dossier et la consigne.</p></div>
+          <label>Catégorie<select id="mission-category"><option value="all">Toutes les catégories</option></select></label>
+        </div>
+        <div class="library-grid" id="mission-library"></div>
+      </section>
       <section class="panel environments" id="environments" aria-labelledby="environments-title">
         <div class="panel-head"><h2 id="environments-title">Environnements</h2></div>
         <div class="environment-grid">

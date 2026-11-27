@@ -29,6 +29,7 @@ Ouvrez [http://127.0.0.1:8765](http://127.0.0.1:8765). Le panneau **Environnemen
 
 | Action | Dans la console |
 | --- | --- |
+| Choisir une idée | **Missions** propose des consignes prêtes à adapter pour le code, les échecs, les contenus et le produit |
 | Lancer | **Nouvelle exécution** → nom, assistant, dossier et consigne |
 | Superviser | Sélectionnez une tâche pour voir son état, son code de sortie et son journal récent |
 | Retrouver | Recherchez par nom, assistant ou dossier et filtrez par état |
