@@ -17,6 +17,13 @@ PORT = int(os.environ.get("AGENT_STUDIO_PORT", "8765"))
 TOKEN = secrets.token_urlsafe(32)
 COMMANDS = {"Codex": ("codex", "exec", "--color", "never", "-"),
             "Claude Code": ("claude", "--print")}
+STATIC_FILES = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/assets/codex.jpg": ("assets/codex.jpg", "image/jpeg"),
+    "/assets/claude.jpg": ("assets/claude.jpg", "image/jpeg"),
+}
 ACTIVE = {"En cours", "Arrêt en cours"}
 runs = {}
 processes = {}
@@ -132,10 +139,9 @@ class Handler(BaseHTTPRequestHandler):
                     log.seek(max(0, log_path.stat().st_size - 120_000))
                     content = log.read(120_000).decode(errors="replace")
             self.reply(200, {"log": content})
-        elif path in {"/", "/style.css", "/app.js"}:
-            filename, mime = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"),
-                              "/app.js": ("app.js", "text/javascript")}[path]
-            self.reply(200, (APP / filename).read_bytes(), mime + "; charset=utf-8")
+        elif path in STATIC_FILES:
+            filename, mime = STATIC_FILES[path]
+            self.reply(200, (APP / filename).read_bytes(), mime)
         else:
             self.reply(404, {"error": "Page introuvable."})
 

@@ -84,7 +84,10 @@ class SupervisorTest(unittest.TestCase):
         self.fail("Le superviseur n’a pas atteint l’état attendu.")
 
     def test_dashboard_assets(self):
-        for path, expected in [("/", b"Agent Studio"), ("/app.js", b"loadLog"), ("/style.css", b".sidebar")]:
+        for path, expected in [
+            ("/", b"Agent Studio"), ("/app.js", b"loadLog"), ("/style.css", b".sidebar"),
+            ("/assets/codex.jpg", b"\xff\xd8"), ("/assets/claude.jpg", b"\xff\xd8"),
+        ]:
             status, response = self.request(path)
             self.assertEqual(status, 200)
             self.assertIn(expected, response)

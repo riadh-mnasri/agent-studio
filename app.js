@@ -70,22 +70,50 @@ function showStatus(element, run) {
   setBadge(element, run.status, tone);
 }
 
+function elapsed(start, end) {
+  const seconds = Math.max(0, Math.floor(end - start));
+  const minutes = Math.floor(seconds / 60);
+  if (!minutes) return seconds + ' s';
+  const hours = Math.floor(minutes / 60);
+  return hours ? hours + ' h ' + minutes % 60 + ' min' : minutes + ' min ' + seconds % 60 + ' s';
+}
+
+function renderTeam() {
+  let working = 0;
+  for (const card of agentCards) {
+    const engine = card.dataset.engine;
+    const available = online && installed[engine];
+    const history = runs.filter(run => run.engine === engine);
+    const active = history.filter(isActive);
+    const mission = active[0] ?? history[0];
+    const state = card.querySelector('.agent-state');
+    const link = card.querySelector('.mission-link');
+    const note = card.querySelector('.mission-status');
+    if (available && active.length) working++;
+    const label = !online ? 'Hors ligne' : !available ? 'Introuvable' : active.length ? 'En mission' : 'Disponible';
+    setBadge(state, label, available ? (active.length ? 'live' : 'good') : '');
+    card.dataset.active = String(available && active.length > 0);
+    card.querySelector('.agent-launch').disabled = !available || busy;
+    card.querySelector('.agent-runs').textContent = active.length + (active.length > 1 ? ' tâches actives' : ' tâche active');
+    card.querySelector('.mission-heading h4').textContent = active.length ? 'Mission en cours' : 'Dernière mission';
+    card.querySelector('.mission-empty').hidden = Boolean(mission);
+    link.hidden = !mission;
+    link.dataset.runId = mission?.id ?? '';
+    link.textContent = mission?.name ?? '';
+    note.hidden = !mission;
+    note.textContent = mission ? mission.status : '';
+    const end = mission?.ended ?? (mission && isActive(mission) ? Date.now() / 1000 : null);
+    card.querySelector('.mission-time').textContent = mission && end !== null ? elapsed(mission.started, end) : '';
+  }
+  byId('team-summary').textContent = online ? working + ' / ' + agentCards.length + ' en mission' : '';
+}
+
 function render() {
   byId('active').textContent = runs.filter(isActive).length;
   byId('completed').textContent = runs.filter(run => run.status === 'Terminé').length;
   byId('failed').textContent = runs.filter(run => run.status === 'Échec').length;
   byId('total').textContent = runs.length;
-  for (const card of agentCards) {
-    const engine = card.dataset.engine;
-    const available = online && installed[engine];
-    const active = runs.filter(run => run.engine === engine && isActive(run)).length;
-    const state = card.querySelector('.agent-state');
-    state.textContent = active && available ? 'En activité' : available ? 'Disponible' : online ? 'Introuvable' : 'Hors ligne';
-    state.dataset.tone = available ? (active ? 'live' : 'good') : '';
-    card.dataset.active = String(available && active > 0);
-    card.querySelector('.agent-launch').disabled = !available || busy;
-    card.querySelector('.agent-runs').textContent = active + (active > 1 ? ' tâches actives' : ' tâche active');
-  }
+  renderTeam();
   clearAgent.hidden = !agentFilter;
   clearAgent.textContent = agentFilter ? agentFilter + ' ×' : '';
   clearAgent.setAttribute('aria-label', 'Retirer le filtre par assistant');
@@ -99,7 +127,7 @@ function render() {
   const snapshot = JSON.stringify([online, selected, visible.map(({id, status}) => [id, status])]);
   if (listSnapshot !== snapshot) {
     listSnapshot = snapshot;
-    const focused = document.activeElement?.dataset.runId;
+    const focused = list.contains(document.activeElement) ? document.activeElement.dataset.runId : null;
     list.replaceChildren();
     if (!visible.length) {
       const empty = document.createElement('p');
@@ -242,6 +270,7 @@ function openLaunch(run, preferredEngine) {
 newRun.addEventListener('click', () => openLaunch());
 for (const card of agentCards) {
   card.querySelector('.agent-launch').addEventListener('click', () => openLaunch(null, card.dataset.engine));
+  card.querySelector('.mission-link').addEventListener('click', event => select(event.currentTarget.dataset.runId));
   card.querySelector('.agent-runs').addEventListener('click', () => {
     agentFilter = card.dataset.engine;
     search.value = '';

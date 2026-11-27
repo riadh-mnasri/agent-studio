@@ -27,22 +27,46 @@
         <button class="primary" id="new-run" type="button" disabled><span aria-hidden="true">＋</span> Nouvelle exécution</button>
       </header>
       <section class="agent-section" id="agents" aria-labelledby="agents-title">
-        <h2 id="agents-title">Tes agents</h2>
+        <div class="team-heading"><h2 id="agents-title">Ton équipe</h2><span id="team-summary"></span></div>
         <div class="agent-grid">
           <article class="agent-card" data-engine="Codex" data-avatar="codex">
-            <div class="portrait" aria-hidden="true"><span class="robot"><i></i><i></i></span></div>
+            <div class="portrait">
+              <img src="/assets/codex.jpg" alt="" width="480" height="640">
+              <span class="portrait-credit">Portrait virtuel</span>
+            </div>
             <div class="agent-info">
               <div class="agent-name"><h3>Codex</h3><span class="badge agent-state">Connexion…</span></div>
-              <p>OpenAI</p>
-              <div class="agent-actions"><button class="primary agent-launch" type="button" aria-label="Lancer Codex" disabled>Lancer</button><button class="agent-runs" type="button" aria-label="Afficher les tâches Codex">0 tâche active</button></div>
+              <p class="agent-role">Ingénierie logicielle <span>· OpenAI</span></p>
+              <div class="mission">
+                <div class="mission-heading"><h4>Mission</h4><span class="mission-time"></span></div>
+                <p class="mission-empty">Aucune mission assignée.</p>
+                <button class="mission-link" type="button" hidden></button>
+                <p class="mission-status" hidden></p>
+              </div>
+              <div class="agent-actions">
+                <button class="primary agent-launch" type="button" aria-label="Assigner une mission à Codex" disabled>Assigner une mission</button>
+                <button class="agent-runs" type="button" aria-label="Afficher les tâches actives de Codex">0 tâche active</button>
+              </div>
             </div>
           </article>
           <article class="agent-card" data-engine="Claude Code" data-avatar="claude">
-            <div class="portrait" aria-hidden="true"><span class="robot"><i></i><i></i></span></div>
+            <div class="portrait">
+              <img src="/assets/claude.jpg" alt="" width="480" height="640">
+              <span class="portrait-credit">Portrait virtuel</span>
+            </div>
             <div class="agent-info">
               <div class="agent-name"><h3>Claude Code</h3><span class="badge agent-state">Connexion…</span></div>
-              <p>Anthropic</p>
-              <div class="agent-actions"><button class="primary agent-launch" type="button" aria-label="Lancer Claude Code" disabled>Lancer</button><button class="agent-runs" type="button" aria-label="Afficher les tâches Claude Code">0 tâche active</button></div>
+              <p class="agent-role">Développement et revue de code <span>· Anthropic</span></p>
+              <div class="mission">
+                <div class="mission-heading"><h4>Mission</h4><span class="mission-time"></span></div>
+                <p class="mission-empty">Aucune mission assignée.</p>
+                <button class="mission-link" type="button" hidden></button>
+                <p class="mission-status" hidden></p>
+              </div>
+              <div class="agent-actions">
+                <button class="primary agent-launch" type="button" aria-label="Assigner une mission à Claude Code" disabled>Assigner une mission</button>
+                <button class="agent-runs" type="button" aria-label="Afficher les tâches actives de Claude Code">0 tâche active</button>
+              </div>
             </div>
           </article>
         </div>
