@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Studio · Console</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#activity">Aller aux exécutions</a>
+<div class="shell">
+  <aside class="sidebar">
+    <a href="#activity" class="brand"><span class="mark" aria-hidden="true">✳</span><span>Agent Studio<small>Console d’exécution</small></span></a>
+    <nav aria-label="Navigation principale">
+      <a href="#activity"><span aria-hidden="true">◫</span> Activité</a>
+      <a href="#environments"><span aria-hidden="true">▤</span> Environnements</a>
+    </nav>
+    <div class="sidebar-footer"><span class="connection-dot" id="indicator"></span><span id="connection" role="status">Connexion…</span></div>
+  </aside>
+  <main id="activity">
+    <div class="top"><span>Console <span class="divider">/</span> Activité</span><span class="local-label">Espace local</span></div>
+    <div class="content">
+      <header class="hero">
+        <div><h1>Exécutions</h1><p>Pilote tes agents et suis chaque tâche jusqu’à sa fin.</p></div>
+        <button class="primary" id="new-run" type="button" disabled><span aria-hidden="true">＋</span> Nouvelle exécution</button>
+      </header>
+      <section class="metrics" aria-label="Vue d’ensemble">
+        <div><span>En cours</span><strong id="active">0</strong></div>
+        <div><span>Réussies</span><strong id="completed">0</strong></div>
+        <div><span>Échecs</span><strong id="failed">0</strong></div>
+        <div><span>Total</span><strong id="total">0</strong></div>
+      </section>
+      <p id="error" class="error" role="alert" hidden></p>
+      <div class="activity-grid">
+        <section class="panel" aria-labelledby="history-title">
+          <div class="panel-head">
+            <div class="panel-title"><h2 id="history-title">Historique</h2><span id="count" class="number">0</span></div>
+            <div class="toolbar">
+              <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Rechercher une exécution" placeholder="Rechercher…"></label>
+              <select id="filter" aria-label="Filtrer par état"><option value="all">Tous les états</option><option value="active">En cours</option><option value="Terminé">Réussies</option><option value="Échec">Échecs</option><option value="Arrêté">Arrêtées</option><option value="Interrompu">Interrompues</option></select>
+            </div>
+          </div>
+          <div id="runs" class="runs"></div>
+        </section>
+        <section class="panel detail" id="detail" aria-labelledby="run-name" hidden>
+          <div class="panel-head">
+            <div class="detail-title"><h2 id="run-name" tabindex="-1"></h2><span id="run-status"></span></div>
+            <p id="run-meta" class="muted"></p>
+            <p id="run-directory" class="directory"></p>
+            <div class="actions">
+              <button id="stop" class="danger" type="button">Arrêter</button>
+              <button id="reuse" class="secondary" type="button">Relancer avec cette consigne</button>
+            </div>
+            <details id="prompt-details"><summary>Voir la consigne</summary><p id="run-prompt"></p></details>
+          </div>
+          <div class="terminal">
+            <div class="terminal-bar"><h3>Journal récent</h3><button id="download" type="button" disabled>Télécharger</button></div>
+            <pre id="log" tabindex="0" aria-label="Journal de l’agent"></pre>
+          </div>
+        </section>
+      </div>
+      <section class="panel environments" id="environments" aria-labelledby="environments-title">
+        <div class="panel-head"><h2 id="environments-title">Environnements</h2></div>
+        <div class="environment-grid">
+          <div class="environment"><div class="environment-title"><h3>Poste local</h3><span id="local-state" class="badge">Connexion…</span></div><p id="workspace"></p><ul id="engine-list"></ul></div>
+          <div class="environment"><div class="environment-title"><h3>Cloud</h3><span class="badge">Non configuré</span></div><p>Un exécuteur cloud doit être connecté pour lancer des tâches à distance.</p></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<dialog id="launch-dialog" aria-labelledby="launch-title">
+  <div class="dialog-head"><div><h2 id="launch-title">Nouvelle exécution</h2><p class="muted">Exécution sur ce poste</p></div><button class="secondary" type="button" id="close-dialog" aria-label="Fermer">✕</button></div>
+  <form id="launch">
+    <label>Nom<input name="name" required maxlength="100" placeholder="Ex. Revue du projet" autofocus></label>
+    <div class="form-grid">
+      <label>Assistant<select name="engine" required><option>Codex</option><option>Claude Code</option></select></label>
+      <label>Dossier du projet<input name="directory" required maxlength="1024" placeholder="Ex. mon-projet" aria-describedby="directory-hint"></label>
+    </div>
+    <p id="directory-hint" class="muted"></p>
+    <label>Consigne<textarea name="prompt" required maxlength="24000" rows="6" placeholder="Décris la tâche, le résultat attendu et les contraintes."></textarea></label>
+    <p id="form-error" class="error" role="alert" hidden></p>
+    <div class="dialog-actions"><button type="button" class="secondary" id="cancel-dialog">Annuler</button><button type="submit" class="primary" id="submit">Lancer l’agent</button></div>
+  </form>
+</dialog>
+<dialog id="stop-dialog" aria-labelledby="stop-title">
+  <div class="dialog-head"><h2 id="stop-title">Arrêter cette exécution ?</h2></div>
+  <form method="dialog" class="confirm"><p>Le processus de l’agent sera interrompu. Les sorties déjà enregistrées resteront dans le journal.</p><div class="dialog-actions"><button value="cancel" class="secondary" autofocus>Annuler</button><button value="stop" class="danger">Arrêter l’agent</button></div></form>
+</dialog>
+</body>
+</html>
