@@ -1,6 +1,6 @@
 # Accès web à Agent Studio
 
-La console hébergée réutilise l’interface locale. La connexion est gérée par Sites avec le compte ChatGPT du propriétaire. Le compte autorisé est défini dans `OWNER_EMAIL`. Le mot de passe reste géré par le service de connexion.
+La console hébergée réutilise l’interface locale. La page **Connexion** accepte l’identifiant et le mot de passe choisis par le propriétaire. Lors de la première configuration, le code d’activation permet de créer le compte. Les commandes et les journaux nécessitent une session HTTPS authentifiée.
 
 ## Architecture
 
@@ -11,10 +11,10 @@ Le serveur local doit rester ouvert pour lancer ou arrêter les missions à dist
 ## Préparation
 
 1. Publier le Worker Sites avec la migration D1 dans `drizzle/`. La commande `node web/build.mjs` génère `dist/server/index.js`.
-2. Dans Sites, conserver l’accès réservé au propriétaire. Configurer les secrets `OWNER_EMAIL` et `CONNECTOR_KEY`. Le connecteur utilise aussi un jeton d’accès aux services Sites.
+2. Configurer les secrets `SETUP_HASH`, `SETUP_EXPIRES_AT`, `PASSWORD_PEPPER` et `CONNECTOR_KEY`. Rendre la page de connexion accessible publiquement dans Sites après avoir publié le Worker qui protège la console.
 3. Sur le Mac, démarrer `python3 server.py` depuis le dossier du projet.
-4. Dans un second terminal, démarrer `python3 web/connector.py` et saisir les deux identifiants du connecteur aux invites masquées.
-5. Ouvrir la console HTTPS, se connecter et démarrer une mission de test. Vérifier le journal puis l’arrêt depuis l’interface.
+4. Dans un second terminal, démarrer `python3 web/connector.py` avec une clé locale dans `.data/web-connector.key` (droits `0600`), ou saisir la clé à l’invite masquée.
+5. Ouvrir la console HTTPS. Pour la première connexion, ouvrir **Première configuration**, saisir le code d’activation et choisir l’identifiant et le mot de passe. Se connecter et démarrer une mission de test. Vérifier le journal puis l’arrêt depuis l’interface.
 
 Si la console affiche « Poste hors ligne », vérifier les deux terminaux. Si une requête de lancement expire, consulter l’historique avant de relancer. Une demande déjà reçue par le Mac peut avoir démarré une mission.
 

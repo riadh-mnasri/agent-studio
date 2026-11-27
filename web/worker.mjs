@@ -22,7 +22,7 @@ async function connectorAuthorized(request, env) {
   return difference === 0;
 }
 
-async function readJson(request, limit) {
+async function readBody(request, limit) {
   const reader = request.body?.getReader();
   if (!reader) throw new Error('Corps manquant.');
   const decoder = new TextDecoder('utf-8', {fatal: true});
@@ -30,7 +30,7 @@ async function readJson(request, limit) {
   let size = 0;
   while (true) {
     const {done, value} = await reader.read();
-    if (done) return JSON.parse(body + decoder.decode());
+    if (done) return body + decoder.decode();
     size += value.length;
     if (size > limit) {
       await reader.cancel();
@@ -38,6 +38,10 @@ async function readJson(request, limit) {
     }
     body += decoder.decode(value, {stream: true});
   }
+}
+
+async function readJson(request, limit) {
+  return JSON.parse(await readBody(request, limit));
 }
 
 async function connector(request, env, path) {
@@ -103,13 +107,13 @@ export default {
     const url = new URL(request.url);
     try {
       if (url.pathname.startsWith('/connector/')) return await connector(request, env, url.pathname);
-      if (!request.headers.get('oai-authenticated-user-id')) {
-        return url.pathname === '/' ? Response.redirect(new URL('/signin-with-chatgpt?returnTo=%2F', url)) :
-          json({error: 'Connexion requise.'}, 401);
+      if (!(url.pathname === '/style.css' && request.method === 'GET')) {
+        const accountRoute = await routeAccount(request, env, url);
+        if (accountRoute) return accountRoute;
+        if (!await signedIn(request, env)) {
+          return url.pathname === '/' ? redirect('/connexion') : json({error: 'Connexion requise.'}, 401);
+        }
       }
-      const email = request.headers.get('oai-authenticated-user-email')?.toLowerCase();
-      if (!env.OWNER_EMAIL || email !== env.OWNER_EMAIL.toLowerCase()) return json({error: 'Compte non autorisé.'}, 403);
-      if (url.pathname === '/session/signout') return Response.redirect(new URL('/signout-with-chatgpt?returnTo=%2F', url));
       if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return await relay(request, env, url);
       const asset = Object.hasOwn(assets, url.pathname) ? assets[url.pathname] : null;
       if (!asset || request.method !== 'GET') return json({error: 'Introuvable.'}, 404);

@@ -9,9 +9,9 @@ const files = {
 };
 const assets = Object.fromEntries(await Promise.all(Object.entries(files).map(async ([route, [path, type]]) => [
   route, {type, bytes: route === '/' ?
-    Buffer.from((await readFile(path, 'utf8')).replace('</nav>', '</nav><a class="hosted-signout" href="/session/signout" target="_top">Se déconnecter</a>')).toString('base64') :
+    Buffer.from((await readFile(path, 'utf8')).replace('</nav>', '</nav><form method="post" action="/session/signout"><button type="submit" class="hosted-signout">Se déconnecter</button></form>')).toString('base64') :
     (await readFile(path)).toString('base64')}
 ])));
 await mkdir('dist/server', {recursive: true});
 await writeFile('dist/server/index.js',
-  'const assets = ' + JSON.stringify(assets) + ';\n' + await readFile('web/worker.mjs', 'utf8'));
+  'const assets = ' + JSON.stringify(assets) + ';\n' + await readFile('web/auth.mjs', 'utf8') + '\n' + await readFile('web/worker.mjs', 'utf8'));

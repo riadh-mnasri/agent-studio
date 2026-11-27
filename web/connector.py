@@ -3,6 +3,8 @@
 import getpass
 import json
 import os
+from pathlib import Path
+import stat
 import re
 import time
 from urllib.error import HTTPError, URLError
@@ -54,11 +56,14 @@ def local_job(job):
 
 
 def main():
-    bypass = getpass.getpass("Jeton d’accès Sites : ")
-    key = getpass.getpass("Clé du connecteur : ")
-    if not bypass or not key:
-        raise SystemExit("Les deux identifiants sont requis.")
-    headers = {"OAI-Sites-Authorization": "Bearer " + bypass, "Authorization": "Bearer " + key}
+    key_path = Path(__file__).resolve().parents[1] / ".data" / "web-connector.key"
+    if key_path.is_file() and not stat.S_IMODE(key_path.stat().st_mode) & 0o077:
+        key = key_path.read_text().strip()
+    else:
+        key = getpass.getpass("Clé du connecteur : ")
+    if not key:
+        raise SystemExit("La clé du connecteur est requise.")
+    headers = {"Authorization": "Bearer " + key}
     print("Connexion à Agent Studio Web…", flush=True)
     connected = False
     while True:

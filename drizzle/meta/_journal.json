@@ -1,1 +1,20 @@
-{"version":"7","dialect":"sqlite","entries":[{"idx":0,"version":"6","when":1795818000000,"tag":"0000_relay","breakpoints":false}]}
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1795818000000,
+      "tag": "0000_relay",
+      "breakpoints": false
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795819200000,
+      "tag": "0001_accounts",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+const COOKIE = '__Host-agent-studio';
+const SESSION_SECONDS = 8 * 3600;
+const encoder = new TextEncoder();
+
+function hex(bytes) {
+  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function hash(value) {
+  return hex(await crypto.subtle.digest('SHA-256', encoder.encode(value)));
+}
+
+function equal(a, b) {
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return mismatch === 0;
+}
+
+async function passwordVerifier(password, salt, pepper) {
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password + '\0' + pepper), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits(
+    {name: 'PBKDF2', salt: encoder.encode(salt), iterations: 100000, hash: 'SHA-256'}, key, 256
+  ));
+}
+
+function redirect(path, cookie) {
+  const headers = {...security, Location: path};
+  if (cookie) headers['Set-Cookie'] = cookie;
+  return new Response(null, {status: 303, headers});
+}
+
+function cookieValue(request) {
+  const item = request.headers.get('Cookie')?.split(';').map(value => value.trim()).find(value => value.startsWith(COOKIE + '='));
+  const token = item?.slice(COOKIE.length + 1);
+  return /^[a-f0-9]{64}$/.test(token ?? '') ? token : null;
+}
+
+function sessionCookie(token, duration) {
+  return COOKIE + '=' + token + '; Path=/; Max-Age=' + duration + '; Secure; HttpOnly; SameSite=Strict';
+}
+
+async function signedIn(request, env) {
+  const token = cookieValue(request);
+  if (!token) return false;
+  const row = await env.DB.prepare('SELECT expires FROM browser_sessions WHERE token_hash = ?').bind(await hash(token)).first();
+  return Boolean(row && row.expires > Date.now());
+}
+
+function accountPage({setup = false, error = '', status = 200} = {}) {
+  const title = setup ? 'Créer ton compte' : 'Connexion';
+  const action = setup ? '/configuration' : '/connexion';
+  const form = setup ? '<label>Code de configuration<input name="code" required autocomplete="off" maxlength="100"></label>' : '';
+  const signup = setup ? '<a href="/connexion">Revenir à la connexion</a>' : '<a href="/configuration">Première configuration</a>';
+  return new Response(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Agent Studio</title><link rel="stylesheet" href="/style.css"></head><body class="auth-page"><main class="auth-card"><div class="brand"><span class="mark" aria-hidden="true">✳</span><span>Agent Studio</span></div><h1>${title}</h1><form class="auth-form" method="post" action="${action}">${form}<label>Identifiant<input name="username" autocomplete="username" required maxlength="32"></label><label>Mot de passe<input name="password" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required maxlength="256" ${setup ? 'minlength="12"' : ''}></label>${error ? '<p class="error" role="alert">'+error+'</p>' : ''}<button class="primary" type="submit">${setup ? 'Créer le compte' : 'Se connecter'}</button></form>${signup}</main></body></html>`,
+    {status, headers: {...security, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'no-referrer'}});
+}
+
+async function consumeAttempt(request, env, kind) {
+  const now = Date.now();
+  const client = await hash(kind + '\0' + (request.headers.get('CF-Connecting-IP') ?? 'unknown') + '\0' + env.PASSWORD_PEPPER);
+  await env.DB.prepare('DELETE FROM auth_attempts WHERE expires <= ?').bind(now).run();
+  const row = await env.DB.prepare(
+    'INSERT INTO auth_attempts (client, count, expires) VALUES (?, 1, ?) ON CONFLICT(client) DO UPDATE SET count = count + 1 RETURNING count'
+  ).bind(client, now + 600000).first();
+  return row.count <= 8;
+}
+
+async function routeAccount(request, env, url) {
+  const path = url.pathname;
+  if (!['/connexion', '/configuration', '/session/signout'].includes(path)) return null;
+  if (request.method === 'POST' && request.headers.get('Origin') !== url.origin) return json({error: 'Origine refusée.'}, 403);
+  if (path === '/session/signout') {
+    if (request.method !== 'POST') return json({error: 'Méthode refusée.'}, 405);
+    const token = cookieValue(request);
+    if (token) await env.DB.prepare('DELETE FROM browser_sessions WHERE token_hash = ?').bind(await hash(token)).run();
+    return redirect('/connexion', sessionCookie('', 0));
+  }
+  const setup = path === '/configuration';
+  const owner = await env.DB.prepare('SELECT username, salt, verifier FROM owner_account WHERE id = 1').first();
+  if (setup && owner) return redirect('/connexion');
+  if (request.method === 'GET') return accountPage({setup});
+  if (request.method !== 'POST') return json({error: 'Méthode refusée.'}, 405);
+  if (!env.PASSWORD_PEPPER) return accountPage({setup, error: 'Configuration indisponible.', status: 503});
+  if (!await consumeAttempt(request, env, path)) return accountPage({setup, error: 'Trop de tentatives. Réessaie dans dix minutes.', status: 429});
+  const fields = new URLSearchParams(await readBody(request, 4096));
+  const username = fields.get('username')?.trim().toLowerCase() ?? '';
+  const password = fields.get('password') ?? '';
+  if (!/^[a-z0-9._-]{3,32}$/.test(username) || !password || password.length > 256) {
+    return accountPage({setup, error: 'Vérifie ton identifiant et ton mot de passe.', status: 400});
+  }
+  if (setup) {
+    const submitted = fields.get('code')?.trim() ?? '';
+    if (!env.SETUP_HASH || !(Number(env.SETUP_EXPIRES_AT) > Date.now()) ||
+        !equal(await hash(submitted), env.SETUP_HASH)) return accountPage({setup, error: 'Code de configuration invalide ou expiré.', status: 403});
+    if (password.length < 12) return accountPage({setup, error: 'Choisis un mot de passe d’au moins douze caractères.', status: 400});
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    const verifier = await passwordVerifier(password, salt, env.PASSWORD_PEPPER);
+    const created = await env.DB.prepare('INSERT OR IGNORE INTO owner_account (id, username, salt, verifier) VALUES (1, ?, ?, ?)')
+      .bind(username, salt, verifier).run();
+    if (!created.meta.changes) return redirect('/connexion');
+  } else {
+    const actual = await passwordVerifier(password, owner?.salt ?? 'unconfigured', env.PASSWORD_PEPPER);
+    if (!owner || !equal(actual, owner.verifier) || username !== owner.username) {
+      return accountPage({error: 'Identifiant ou mot de passe incorrect.', status: 401});
+    }
+  }
+  const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM browser_sessions WHERE expires <= ?').bind(now),
+    env.DB.prepare('INSERT INTO browser_sessions (token_hash, expires) VALUES (?, ?)').bind(await hash(token), now + SESSION_SECONDS * 1000)
+  ]);
+  return redirect('/', sessionCookie(token, SESSION_SECONDS));
+}
