@@ -298,3 +298,6 @@ dialog::backdrop { background: #070d0ac9; }
 .library-card { display: grid; grid-template-rows: auto auto 1fr auto; justify-items: start; gap: 8px; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-deep); }
 .library-card p { color: var(--muted); font-size: .875rem; }
 .library-card button { margin-top: 5px; }
+
+.hosted-signout { color: var(--muted); font-size: .875rem; text-decoration: none; }
+.hosted-signout:hover { text-decoration: underline; }

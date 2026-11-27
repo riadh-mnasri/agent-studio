@@ -51,6 +51,7 @@ L’historique et les journaux sont enregistrés dans `.data/`. Fermer le naviga
 
 - [Guide d’utilisation et dépannage](docs/utilisation.md)
 - [Architecture, API et production](docs/architecture.md)
+- [Configuration de la console HTTPS et du connecteur Mac](docs/acces-web.md)
 
 ## À propos du dépôt
 

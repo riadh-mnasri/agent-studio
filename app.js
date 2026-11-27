@@ -379,7 +379,7 @@ async function refresh() {
   if (busy) return;
   token = state.token;
   runs = state.runs;
-  online = true;
+  online = state.connected !== false;
   const engineList = byId('engine-list');
   if (JSON.stringify(installed) !== JSON.stringify(state.engines)) {
     installed = state.engines;
