@@ -10,6 +10,8 @@ const log = byId('log');
 const liveBoard = byId('live-board');
 const liveRows = byId('live-board-runs');
 const detail = byId('detail');
+const commandDesk = byId('command-desk');
+let deskEngine;
 const download = byId('download');
 const filter = byId('filter');
 const search = byId('search');
@@ -173,7 +175,6 @@ function renderTeam() {
     setBadge(state, label, available ? (active.length ? 'live' : 'good') : '');
     card.dataset.active = String(available && active.length > 0);
     card.querySelector('.agent-launch').disabled = !available || busy;
-    card.querySelector('.agent-runs').textContent = active.length + (active.length > 1 ? ' tâches actives' : ' tâche active');
     card.querySelector('.mission-heading h4').textContent = active.length ? 'Mission en cours' : 'Dernière mission';
     card.querySelector('.mission-empty').hidden = Boolean(mission);
     link.hidden = !mission;
@@ -235,6 +236,87 @@ function renderLiveBoard() {
   }
 }
 
+function renderDeskList(container, items, emptyMessage) {
+  const snapshot = JSON.stringify([deskEngine, items.map(run => [run.id, run.status])]);
+  if (container.dataset.snapshot !== snapshot) {
+    container.dataset.snapshot = snapshot;
+    container.replaceChildren();
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'desk-empty';
+      empty.textContent = emptyMessage;
+      container.append(empty);
+    }
+    for (const run of items) {
+      const row = document.createElement('article');
+      row.className = 'desk-run';
+      const header = document.createElement('div');
+      header.className = 'desk-run-head';
+      const title = document.createElement('h4');
+      title.textContent = run.name;
+      const state = document.createElement('span');
+      showStatus(state, run);
+      header.append(title, state);
+      const meta = document.createElement('p');
+      meta.className = 'desk-meta muted';
+      const excerpt = document.createElement('p');
+      excerpt.className = 'desk-excerpt';
+      const actions = document.createElement('div');
+      actions.className = 'desk-run-actions';
+      const follow = document.createElement('button');
+      follow.type = 'button';
+      follow.className = 'secondary';
+      follow.textContent = isActive(run) ? 'Suivre en direct' : 'Voir le journal';
+      follow.addEventListener('click', () => select(run.id));
+      actions.append(follow);
+      if (run.status === 'En cours') {
+        const halt = document.createElement('button');
+        halt.type = 'button';
+        halt.className = 'danger desk-stop';
+        halt.textContent = 'Arrêter';
+        halt.addEventListener('click', () => confirmStop(run.id));
+        actions.append(halt);
+      }
+      row.append(header, meta, excerpt, actions);
+      container.append(row);
+    }
+  }
+  for (const [index, run] of items.entries()) {
+    const row = container.children[index];
+    const end = run.ended ?? (isActive(run) ? Date.now() / 1000 : null);
+    row.querySelector('.desk-meta').textContent = formatDate.format(run.started * 1000) +
+      (end === null ? '' : ' · ' + elapsed(run.started, end));
+    const excerpt = row.querySelector('.desk-excerpt');
+    excerpt.hidden = !isActive(run);
+    if (!excerpt.hidden) excerpt.textContent = missionOutput.get(run.id) || 'En attente de la première sortie…';
+    const halt = row.querySelector('.desk-stop');
+    if (halt) halt.disabled = !online || busy;
+  }
+}
+
+function renderCommandDesk() {
+  if (!commandDesk.open) return;
+  const history = runs.filter(run => run.engine === deskEngine);
+  const active = history.filter(isActive);
+  const recent = history.filter(run => !isActive(run)).slice(0, 6);
+  byId('desk-active-count').textContent = active.length;
+  byId('desk-done-count').textContent = history.filter(run => run.status === 'Terminé').length;
+  byId('desk-failed-count').textContent = history.filter(run => run.status === 'Échec').length;
+  byId('desk-launch').disabled = !online || !installed[deskEngine] || busy;
+  renderDeskList(byId('desk-active-list'), active, 'Aucune mission en cours.');
+  renderDeskList(byId('desk-recent-list'), recent, 'Aucun résultat disponible.');
+}
+
+function openCommandDesk(card) {
+  deskEngine = card.dataset.engine;
+  byId('desk-title').textContent = 'Poste de commande · ' + deskEngine;
+  byId('desk-role').textContent = card.querySelector('.agent-role').textContent;
+  commandDesk.querySelector('.desk-portrait').dataset.avatar = card.dataset.avatar;
+  showError(null, 'desk-error');
+  commandDesk.showModal();
+  renderCommandDesk();
+}
+
 function render() {
   byId('active').textContent = runs.filter(isActive).length;
   byId('completed').textContent = runs.filter(run => run.status === 'Terminé').length;
@@ -242,6 +324,7 @@ function render() {
   byId('total').textContent = runs.length;
   renderTeam();
   renderLiveBoard();
+  renderCommandDesk();
   clearAgent.hidden = !agentFilter;
   clearAgent.textContent = agentFilter ? agentFilter + ' ×' : '';
   clearAgent.setAttribute('aria-label', 'Retirer le filtre par assistant');
@@ -400,17 +483,21 @@ async function refresh() {
   render();
   const activeIds = agentCards.map(card => runs.find(run =>
     run.engine === card.dataset.engine && isActive(run))?.id).filter(Boolean);
+  if (commandDesk.open) {
+    activeIds.push(...runs.filter(run => run.engine === deskEngine && isActive(run)).slice(0, 4).map(run => run.id));
+  }
   const current = new Set(activeIds);
   for (const id of missionOutput.keys()) {
     if (!current.has(id)) missionOutput.delete(id);
   }
-  const outputs = activeIds.map(async id => {
+  const outputs = [...current].map(async id => {
     const {log: content} = await api('/api/log/' + id + '?limit=2400');
     missionOutput.set(id, latestOutput(content));
   });
   if (detail.open && selected) outputs.push(loadLog(selected));
   await Promise.allSettled(outputs);
   renderTeam();
+  renderCommandDesk();
 }
 
 async function poll() {
@@ -445,6 +532,15 @@ function openLaunch(run, preferredEngine) {
 }
 
 newRun.addEventListener('click', () => openLaunch());
+byId('desk-launch').addEventListener('click', () => openLaunch(null, deskEngine));
+byId('desk-history').addEventListener('click', () => {
+  agentFilter = deskEngine;
+  search.value = '';
+  filter.value = 'all';
+  commandDesk.close();
+  render();
+  byId('history-title').focus();
+});
 for (const card of agentCards) {
   const portrait = card.querySelector('img');
   const hideUnavailablePortrait = () => { portrait.hidden = true; };
@@ -452,13 +548,7 @@ for (const card of agentCards) {
   if (portrait.complete && !portrait.naturalWidth) hideUnavailablePortrait();
   card.querySelector('.agent-launch').addEventListener('click', () => openLaunch(null, card.dataset.engine));
   card.querySelector('.mission-link').addEventListener('click', event => select(event.currentTarget.dataset.runId));
-  card.querySelector('.agent-runs').addEventListener('click', () => {
-    agentFilter = card.dataset.engine;
-    search.value = '';
-    filter.value = 'active';
-    render();
-    byId('history-title').focus();
-  });
+  card.querySelector('.agent-desk').addEventListener('click', () => openCommandDesk(card));
 }
 clearAgent.addEventListener('click', () => {
   agentFilter = undefined;
@@ -495,21 +585,24 @@ form.addEventListener('submit', async event => {
   }
 });
 
-stop.addEventListener('click', () => {
-  stopping = selected;
+function confirmStop(id) {
+  stopping = id;
   stopDialog.returnValue = '';
   stopDialog.showModal();
-});
+}
+
+stop.addEventListener('click', () => confirmStop(selected));
 
 stopDialog.addEventListener('close', async () => {
   if (stopDialog.returnValue !== 'stop' || busy || !online) return;
   busy = true;
   render();
-  showError(null, 'detail-error');
+  const errorTarget = detail.open ? 'detail-error' : 'desk-error';
+  showError(null, errorTarget);
   try {
     updateRun(await api('/api/stop/' + stopping, {}));
   } catch (error) {
-    showError(error, 'detail-error');
+    showError(error, errorTarget);
   } finally {
     busy = false;
     render();

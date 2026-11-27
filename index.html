@@ -55,7 +55,7 @@
               </div>
               <div class="agent-actions">
                 <button class="primary agent-launch" type="button" aria-label="Assigner une mission à Codex" disabled>Assigner une mission</button>
-                <button class="agent-runs" type="button" aria-label="Afficher les tâches actives de Codex">0 tâche active</button>
+                <button class="secondary agent-desk" type="button" aria-label="Ouvrir le poste de commande de Codex">Poste de commande</button>
               </div>
             </div>
           </article>
@@ -80,7 +80,7 @@
               </div>
               <div class="agent-actions">
                 <button class="primary agent-launch" type="button" aria-label="Assigner une mission à Claude Code" disabled>Assigner une mission</button>
-                <button class="agent-runs" type="button" aria-label="Afficher les tâches actives de Claude Code">0 tâche active</button>
+                <button class="secondary agent-desk" type="button" aria-label="Ouvrir le poste de commande de Claude Code">Poste de commande</button>
               </div>
             </div>
           </article>
@@ -122,6 +122,30 @@
     </div>
   </main>
 </div>
+<dialog class="command-desk" id="command-desk" aria-labelledby="desk-title">
+  <div class="dialog-head desk-head">
+    <div class="desk-identity">
+      <span class="desk-portrait live-avatar" aria-hidden="true"></span>
+      <div><h2 id="desk-title">Poste de commande</h2><p class="muted" id="desk-role"></p></div>
+    </div>
+    <form method="dialog"><button class="secondary" aria-label="Fermer le poste de commande">✕</button></form>
+  </div>
+  <div class="desk-body">
+    <div class="desk-toolbar">
+      <div class="desk-metrics" aria-label="Bilan de l’agent">
+        <div><strong id="desk-active-count">0</strong><span>En cours</span></div>
+        <div><strong id="desk-done-count">0</strong><span>Réussies</span></div>
+        <div><strong id="desk-failed-count">0</strong><span>Échecs</span></div>
+      </div>
+      <button class="primary" id="desk-launch" type="button">Assigner une mission</button>
+    </div>
+    <p class="error" id="desk-error" role="alert" hidden></p>
+    <div class="desk-columns">
+      <section aria-labelledby="desk-live-title"><h3 id="desk-live-title">Missions en cours</h3><div class="desk-list" id="desk-active-list"></div></section>
+      <section aria-labelledby="desk-history-title"><div class="desk-section-head"><h3 id="desk-history-title">Résultats récents</h3><button class="secondary" id="desk-history" type="button">Tout l’historique</button></div><div class="desk-list" id="desk-recent-list"></div></section>
+    </div>
+  </div>
+</dialog>
 <dialog class="detail" id="detail" aria-labelledby="run-name">
   <div class="dialog-head detail-head">
     <div>

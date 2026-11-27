@@ -31,6 +31,7 @@ Ouvrez [http://127.0.0.1:8765](http://127.0.0.1:8765). Le panneau **Environnemen
 | --- | --- |
 | Choisir une idée | **Missions** propose des consignes prêtes à adapter pour le code, les échecs, les contenus et le produit |
 | Lancer | **Nouvelle exécution** → nom, assistant, dossier et consigne |
+| Piloter un agent | **Poste de commande** regroupe ses missions actives, ses résultats récents et les actions de suivi et d’arrêt |
 | Superviser | Sélectionnez une tâche pour voir son état, son code de sortie et son journal récent |
 | Retrouver | Recherchez par nom, assistant ou dossier et filtrez par état |
 | Arrêter | Sélectionnez une tâche active et confirmez **Arrêter** |

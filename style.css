@@ -311,3 +311,30 @@ dialog::backdrop { background: #070d0ac9; }
 .auth-form .error { margin: 0; }
 .auth-card > a { color: var(--green); font-size: .875rem; }
 .hosted-signout { border: 0; background: transparent; cursor: pointer; padding: 0 5px; }
+
+.agent-desk { padding: 6px 10px; }
+.command-desk { width: min(1000px, calc(100% - 28px)); max-height: calc(100dvh - 36px); }
+.desk-head { background: linear-gradient(110deg, #25392c, #18251e 60%); }
+.desk-identity { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.desk-identity .desk-portrait { width: 48px; height: 48px; }
+.desk-body { padding: 16px 20px 20px; }
+.desk-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.desk-metrics { display: flex; flex-wrap: wrap; gap: 7px; }
+.desk-metrics div { display: flex; align-items: baseline; gap: 7px; background: var(--surface-deep); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; }
+.desk-metrics strong { font-variant-numeric: tabular-nums; }
+.desk-metrics span { color: var(--muted); font-size: .82rem; }
+.desk-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.desk-columns h3 { margin-bottom: 8px; }
+.desk-list { display: grid; gap: 8px; }
+.desk-run, .desk-empty { padding: 11px; background: var(--surface-deep); border: 1px solid var(--line); border-radius: 9px; }
+.desk-empty { color: var(--muted); font-size: .875rem; }
+.desk-run-head { display: flex; align-items: start; gap: 6px; justify-content: space-between; }
+.desk-run h4 { margin: 0; font-size: .92rem; overflow-wrap: anywhere; }
+.desk-meta { margin: 3px 0; }
+.desk-excerpt { margin: 8px 0 0; color: #b9d8c2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font: .8rem/1.4 ui-monospace, monospace; }
+.desk-run-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.desk-run-actions button { padding: 5px 8px; }
+@media (max-width: 640px) { .desk-columns { grid-template-columns: 1fr; } .desk-body { padding-inline: 12px; } }
+.desk-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.desk-section-head h3 { margin: 0; }
+.desk-section-head button { padding: 4px 8px; }
