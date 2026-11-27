@@ -6,6 +6,12 @@ Agent Studio centralise le lancement des assistants, le suivi des tâches et l�
 
 `Python` · `JavaScript` · `Codex` · `Claude Code` · `macOS / Linux`
 
+## Aperçu
+
+![Deux missions Codex actives, avec leur durée et un accès au suivi, dans Agent Studio](docs/images/equipe-en-direct.jpg)
+
+La section **En direct** affiche chaque mission active, y compris quand un même assistant en exécute plusieurs. **Ouvrir le suivi** donne accès à la chronologie des actions observées et au journal récent.
+
 ## Démarrage
 
 **Prérequis** · Python 3.9+, un navigateur récent et au moins une commande authentifiée (`codex` ou `claude`) disponible dans le `PATH`.

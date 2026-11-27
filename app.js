@@ -7,6 +7,8 @@ const newRun = byId('new-run');
 const stop = byId('stop');
 const list = byId('runs');
 const log = byId('log');
+const liveBoard = byId('live-board');
+const liveRows = byId('live-board-runs');
 const detail = byId('detail');
 const download = byId('download');
 const filter = byId('filter');
@@ -130,12 +132,50 @@ function renderTeam() {
     working + (working === 1 ? ' agent au travail' : ' agents au travail');
 }
 
+function renderLiveBoard() {
+  const active = online ? runs.filter(isActive) : [];
+  liveBoard.hidden = active.length === 0;
+  const count = active.length;
+  byId('live-count').textContent = count + (count === 1 ? ' mission en cours' : ' missions en cours');
+  const ids = active.map(run => run.id).join(',');
+  if (liveRows.dataset.ids !== ids) {
+    liveRows.dataset.ids = ids;
+    liveRows.replaceChildren();
+    for (const run of active) {
+      const row = document.createElement('button');
+      row.className = 'live-run';
+      row.type = 'button';
+      const portrait = document.createElement('span');
+      portrait.className = 'live-avatar';
+      portrait.dataset.avatar = avatarByEngine[run.engine] ?? '';
+      portrait.setAttribute('aria-hidden', 'true');
+      const content = document.createElement('span');
+      content.className = 'live-content';
+      const title = document.createElement('strong');
+      title.textContent = run.name;
+      const info = document.createElement('small');
+      content.append(title, info);
+      const action = document.createElement('span');
+      action.className = 'live-action';
+      action.textContent = 'Ouvrir le suivi';
+      row.append(portrait, content, action);
+      row.addEventListener('click', () => select(run.id));
+      liveRows.append(row);
+    }
+  }
+  for (const [index, run] of active.entries()) {
+    const info = liveRows.children[index].querySelector('small');
+    info.textContent = [run.engine, run.status, elapsed(run.started, Date.now() / 1000)].join(' · ');
+  }
+}
+
 function render() {
   byId('active').textContent = runs.filter(isActive).length;
   byId('completed').textContent = runs.filter(run => run.status === 'Terminé').length;
   byId('failed').textContent = runs.filter(run => run.status === 'Échec').length;
   byId('total').textContent = runs.length;
   renderTeam();
+  renderLiveBoard();
   clearAgent.hidden = !agentFilter;
   clearAgent.textContent = agentFilter ? agentFilter + ' ×' : '';
   clearAgent.setAttribute('aria-label', 'Retirer le filtre par assistant');

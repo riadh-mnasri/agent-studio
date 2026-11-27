@@ -273,3 +273,19 @@ dialog::backdrop { background: #070d0ac9; }
 
 .follow-live { display: table; margin: 6px 0 3px; padding: 4px 8px; border: 1px solid #466f54; border-radius: 6px; background: #243e2f; color: #deffe2; font-size: .8rem; }
 #detail-error { margin: 9px 0 0; }
+
+.live-board { margin: 0 0 25px; border: 1px solid #45604f; border-radius: 15px; background: linear-gradient(120deg, #1b3226, #17241e 68%); box-shadow: 0 12px 35px #09150e55; }
+.live-board-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 13px 16px; border-bottom: 1px solid #344b3d; }
+.live-board-head > div { display: flex; align-items: center; gap: 10px; }
+.live-board-head > span { color: #bad6c1; font-variant-numeric: tabular-nums; font-size: .85rem; }
+.live-board-runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 295px), 1fr)); gap: 9px; padding: 10px; }
+.live-run { display: flex; align-items: center; text-align: left; color: var(--ink); gap: 10px; min-width: 0; background: #14211b; border: 1px solid #344a3c; border-radius: 9px; padding: 9px; }
+.live-run:hover { background: #20382b; border-color: #638b70; }
+.live-avatar { width: 35px; height: 35px; border-radius: 7px; flex: none; background: var(--portrait, #3e6351) center 31% / cover; }
+.live-avatar[data-avatar="codex"] { background-image: url("/assets/codex.jpg"); }
+.live-avatar[data-avatar="claude"] { background-image: url("/assets/claude.jpg"); }
+.live-content { flex: 1; min-width: 0; }
+.live-content strong, .live-content small { display: block; overflow-wrap: anywhere; }
+.live-content strong { font-size: .875rem; }
+.live-content small { color: var(--muted); font: .8rem/1.4 system-ui, sans-serif; }
+.live-action { color: #cbf0cf; border-left: 1px solid var(--line); padding-left: 10px; font-size: .8rem; }
