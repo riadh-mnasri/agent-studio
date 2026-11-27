@@ -27,8 +27,10 @@ Pour le mode cloud, ce superviseur doit attribuer un environnement isolé à cha
 ## Vérifications locales
 
 ```bash
-python3 -m py_compile server.py
+python3 -m unittest discover -s tests -v
 node --check app.js
 ```
+
+Les tests appellent le gestionnaire HTTP avec des commandes simulées et couvrent la validation des requêtes, les ressources web, le lancement, les journaux, l’arrêt et l’écriture de l’historique.
 
 Pour vérifier le parcours complet, lancez une tâche courte dans un projet de test, consultez puis téléchargez son journal et relancez la tâche depuis sa fiche. Lancez ensuite une tâche assez longue pour confirmer que l’arrêt change son état et que l’historique reste disponible après redémarrage du serveur.
