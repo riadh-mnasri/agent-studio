@@ -20,7 +20,7 @@ let token;
 let runs = [];
 let selected;
 let stopping;
-let online = false;
+let online = null;
 let installed = {};
 let busy = false;
 let listSnapshot;
@@ -100,7 +100,7 @@ function renderTeam() {
     const link = card.querySelector('.mission-link');
     const note = card.querySelector('.mission-status');
     if (available && active.length) working++;
-    const label = !online ? 'Hors ligne' : !available ? 'Introuvable' : active.length ? 'En mission' : 'Disponible';
+    const label = online === null ? 'Connexion…' : !online ? 'Hors ligne' : !available ? 'Introuvable' : active.length ? 'En mission' : 'Disponible';
     setBadge(state, label, available ? (active.length ? 'live' : 'good') : '');
     card.dataset.active = String(available && active.length > 0);
     card.querySelector('.agent-launch').disabled = !available || busy;
@@ -123,7 +123,7 @@ function renderTeam() {
   }
   const summary = byId('team-summary');
   summary.dataset.active = String(working > 0);
-  summary.textContent = !online ? 'Poste hors ligne' : working === 0 ? 'Aucune mission en cours' :
+  summary.textContent = online === null ? 'Connexion au poste…' : !online ? 'Poste hors ligne' : working === 0 ? 'Aucune mission en cours' :
     working + (working === 1 ? ' agent au travail' : ' agents au travail');
 }
 
@@ -152,8 +152,8 @@ function render() {
       const empty = document.createElement('p');
       empty.className = 'empty';
       const title = document.createElement('strong');
-      title.textContent = !online ? 'Poste indisponible' : runs.length ? 'Aucun résultat' : 'Aucune exécution';
-      empty.append(title, !online ? 'Démarre le serveur local pour accéder à tes tâches.' :
+      title.textContent = online === null ? 'Chargement de l’historique…' : !online ? 'Poste indisponible' : runs.length ? 'Aucun résultat' : 'Aucune exécution';
+      empty.append(title, online === null ? '' : !online ? 'Démarre le serveur local pour accéder à tes tâches.' :
         runs.length ? 'Modifie la recherche ou le filtre.' : 'Lance un agent pour suivre son activité ici.');
       list.append(empty);
     }
