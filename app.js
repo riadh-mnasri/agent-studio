@@ -7,6 +7,7 @@ const newRun = byId('new-run');
 const stop = byId('stop');
 const list = byId('runs');
 const log = byId('log');
+const detail = byId('detail');
 const download = byId('download');
 const filter = byId('filter');
 const search = byId('search');
@@ -71,7 +72,7 @@ function applyConnection() {
 
 function setBadge(element, label, tone = '') {
   element.textContent = label;
-  element.className = 'badge';
+  element.classList.add('badge');
   element.dataset.tone = tone;
 }
 
@@ -109,7 +110,9 @@ function renderTeam() {
     card.querySelector('.mission-empty').hidden = Boolean(mission);
     link.hidden = !mission;
     link.dataset.runId = mission?.id ?? '';
-    link.textContent = mission?.name ?? '';
+    link.querySelector('.mission-title').textContent = mission?.name ?? '';
+    link.querySelector('.follow-live').hidden = !(available && active.length);
+    link.setAttribute('aria-label', mission ? 'Ouvrir le suivi de ' + mission.name : '');
     note.hidden = !mission;
     note.textContent = mission?.status ?? '';
     const activity = card.querySelector('.mission-activity');
@@ -183,7 +186,6 @@ function render() {
     }
   }
   const run = runs.find(item => item.id === selected);
-  byId('detail').hidden = !run;
   if (!run) return;
   byId('run-name').textContent = run.name;
   showStatus(byId('run-status'), run);
@@ -201,6 +203,39 @@ function render() {
   byId('reuse').disabled = !online || !installed[run.engine];
 }
 
+function renderTimeline(content) {
+  const run = runs.find(item => item.id === selected);
+  if (!run) return;
+  const lines = cleanLog(content).split(/\r?\n/);
+  const steps = [];
+  for (let i = 0; i < lines.length - 1; i++) {
+    const marker = lines[i].trim();
+    if (!['codex', 'exec', 'thinking'].includes(marker)) continue;
+    const next = lines[i + 1].trim();
+    if (!next || next.startsWith('--------')) continue;
+    const type = {codex: 'Message', exec: 'Commande', thinking: 'Analyse'}[marker];
+    steps.push([type, next.slice(0, 240)]);
+  }
+  if (content.trim() && !steps.length) steps.push(['Sortie du CLI', latestOutput(content)]);
+  const events = [['Mission lancée', formatDate.format(run.started * 1000)], ...steps.slice(-6)];
+  if (!isActive(run)) events.push([run.status, Number.isInteger(run.code) ? 'Code de sortie ' + run.code : '']);
+  else if (!steps.length) events.push(['En cours', 'En attente de la première activité lisible.']);
+  const timeline = byId('timeline');
+  const snapshot = JSON.stringify(events);
+  if (timeline.dataset.snapshot === snapshot) return;
+  timeline.dataset.snapshot = snapshot;
+  timeline.replaceChildren();
+  for (const [label, description] of events) {
+    const event = document.createElement('li');
+    const heading = document.createElement('strong');
+    heading.textContent = label;
+    const text = document.createElement('p');
+    text.textContent = description;
+    event.append(heading, text);
+    timeline.append(event);
+  }
+}
+
 async function loadLog(id) {
   if (!id) return;
   const request = ++logRequest;
@@ -209,6 +244,7 @@ async function loadLog(id) {
   logSnapshot = content;
   download.disabled = !content;
   const updated = cleanLog(content) || 'Aucune sortie pour le moment.';
+  renderTimeline(content);
   if (log.textContent === updated) return;
   const follow = log.scrollHeight - log.clientHeight - log.scrollTop < 24;
   log.textContent = updated;
@@ -224,8 +260,11 @@ function select(id) {
     byId('prompt-details').open = false;
   }
   render();
+  renderTimeline('');
+  showError(null, 'detail-error');
+  if (!detail.open) detail.showModal();
   byId('run-name').focus();
-  if (online) loadLog(id).catch(showError);
+  if (online) loadLog(id).catch(error => showError(error, 'detail-error'));
 }
 
 async function refresh() {
@@ -263,7 +302,7 @@ async function refresh() {
     const {log: content} = await api('/api/log/' + id + '?limit=2400');
     missionOutput.set(id, latestOutput(content));
   });
-  if (selected) outputs.push(loadLog(selected));
+  if (detail.open && selected) outputs.push(loadLog(selected));
   await Promise.allSettled(outputs);
   renderTeam();
 }
@@ -271,7 +310,8 @@ async function refresh() {
 async function poll() {
   try {
     await refresh();
-  } catch {
+  } catch (error) {
+    console.error('Agent Studio', error);
     online = false;
     applyConnection();
     render();
@@ -359,11 +399,11 @@ stopDialog.addEventListener('close', async () => {
   if (stopDialog.returnValue !== 'stop' || busy || !online) return;
   busy = true;
   render();
-  showError();
+  showError(null, 'detail-error');
   try {
     updateRun(await api('/api/stop/' + stopping, {}));
   } catch (error) {
-    showError(error);
+    showError(error, 'detail-error');
   } finally {
     busy = false;
     render();
@@ -380,5 +420,14 @@ download.addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
+function markNavigation() {
+  const current = location.hash || '#agents';
+  for (const link of document.querySelectorAll('.sidebar nav a')) {
+    if (link.hash === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('hashchange', markNavigation);
+markNavigation();
 render();
 poll();

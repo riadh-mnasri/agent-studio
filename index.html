@@ -20,7 +20,7 @@
     <div class="sidebar-footer"><span class="connection-dot" id="indicator"></span><span id="connection" role="status">Connexion…</span></div>
   </aside>
   <main id="activity">
-    <div class="top"><span>Console <span class="divider">/</span> Activité</span><span class="local-label">Espace local</span></div>
+    <div class="top"><span>Console <span class="divider">/</span> Équipe</span><span class="local-label">Espace local</span></div>
     <div class="content">
       <header class="hero">
         <div><h1>Équipe d’agents</h1><p>Assigne des missions et suis le travail de ton équipe en direct.</p></div>
@@ -41,7 +41,7 @@
               <div class="mission">
                 <div class="mission-heading"><h4>Mission</h4><span class="mission-time"></span></div>
                 <p class="mission-empty">Aucune mission assignée.</p>
-                <button class="mission-link" type="button" hidden></button>
+                <button class="mission-link" type="button" hidden><span class="mission-title"></span><span class="follow-live" hidden>Suivre en direct</span></button>
                 <p class="mission-status" hidden></p>
                 <div class="mission-activity" hidden>
                   <div class="activity-label"><span class="activity-dot" aria-hidden="true"></span> Dernière sortie</div>
@@ -66,7 +66,7 @@
               <div class="mission">
                 <div class="mission-heading"><h4>Mission</h4><span class="mission-time"></span></div>
                 <p class="mission-empty">Aucune mission assignée.</p>
-                <button class="mission-link" type="button" hidden></button>
+                <button class="mission-link" type="button" hidden><span class="mission-title"></span><span class="follow-live" hidden>Suivre en direct</span></button>
                 <p class="mission-status" hidden></p>
                 <div class="mission-activity" hidden>
                   <div class="activity-label"><span class="activity-dot" aria-hidden="true"></span> Dernière sortie</div>
@@ -82,9 +82,9 @@
         </div>
       </section>
       <section class="metrics" aria-label="Vue d’ensemble">
-        <div><span>En cours</span><strong id="active">0</strong></div>
-        <div><span>Réussies</span><strong id="completed">0</strong></div>
-        <div><span>Échecs</span><strong id="failed">0</strong></div>
+        <div class="metric-live"><span>En cours</span><strong id="active">0</strong></div>
+        <div class="metric-success"><span>Réussies</span><strong id="completed">0</strong></div>
+        <div class="metric-failed"><span>Échecs</span><strong id="failed">0</strong></div>
         <div><span>Total</span><strong id="total">0</strong></div>
       </section>
       <p id="error" class="error" role="alert" hidden></p>
@@ -99,22 +99,6 @@
           </div>
           <div id="runs" class="runs"></div>
         </section>
-        <section class="panel detail" id="detail" aria-labelledby="run-name" hidden>
-          <div class="panel-head">
-            <div class="detail-title"><h2 id="run-name" tabindex="-1"></h2><span id="run-status"></span></div>
-            <p id="run-meta" class="muted"></p>
-            <p id="run-directory" class="directory"></p>
-            <div class="actions">
-              <button id="stop" class="danger" type="button">Arrêter</button>
-              <button id="reuse" class="secondary" type="button">Relancer avec cette consigne</button>
-            </div>
-            <details id="prompt-details"><summary>Voir la consigne</summary><p id="run-prompt"></p></details>
-          </div>
-          <div class="terminal">
-            <div class="terminal-bar"><h3>Journal récent</h3><button id="download" type="button" disabled>Télécharger</button></div>
-            <pre id="log" tabindex="0" aria-label="Journal de l’agent"></pre>
-          </div>
-        </section>
       </div>
       <section class="panel environments" id="environments" aria-labelledby="environments-title">
         <div class="panel-head"><h2 id="environments-title">Environnements</h2></div>
@@ -126,6 +110,34 @@
     </div>
   </main>
 </div>
+<dialog class="detail" id="detail" aria-labelledby="run-name">
+  <div class="dialog-head detail-head">
+    <div>
+      <div class="detail-title"><h2 id="run-name" tabindex="-1"></h2><span id="run-status"></span></div>
+      <p id="run-meta" class="muted"></p>
+      <p id="run-directory" class="directory"></p>
+    </div>
+    <form method="dialog"><button class="secondary" aria-label="Fermer le suivi" autofocus>✕</button></form>
+  </div>
+  <div class="detail-controls">
+    <div class="actions">
+      <button id="stop" class="danger" type="button">Arrêter</button>
+      <button id="reuse" class="secondary" type="button">Relancer avec cette consigne</button>
+    </div>
+    <details id="prompt-details"><summary>Voir la consigne</summary><p id="run-prompt"></p></details>
+    <p class="error" id="detail-error" role="alert" hidden></p>
+  </div>
+  <div class="detail-grid">
+    <section class="timeline-panel" aria-labelledby="timeline-title">
+      <h3 id="timeline-title">Activité observée</h3>
+      <ol id="timeline"></ol>
+    </section>
+    <section class="terminal" aria-labelledby="journal-title">
+      <div class="terminal-bar"><h3 id="journal-title">Journal récent</h3><button id="download" type="button" disabled>Télécharger</button></div>
+      <pre id="log" tabindex="0" aria-label="Journal de l’agent"></pre>
+    </section>
+  </div>
+</dialog>
 <dialog id="launch-dialog" aria-labelledby="launch-title">
   <div class="dialog-head"><div><h2 id="launch-title">Nouvelle exécution</h2><p class="muted">Exécution sur ce poste</p></div><button class="secondary" type="button" id="close-dialog" aria-label="Fermer">✕</button></div>
   <form id="launch">
