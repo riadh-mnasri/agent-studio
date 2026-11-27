@@ -11,6 +11,10 @@ const download = byId('download');
 const filter = byId('filter');
 const search = byId('search');
 const engines = form.elements.engine;
+const agentCards = [...document.querySelectorAll('.agent-card')];
+const clearAgent = byId('clear-agent');
+const avatarByEngine = Object.fromEntries(agentCards.map(card => [card.dataset.engine, card.dataset.avatar]));
+let agentFilter;
 const formatDate = new Intl.DateTimeFormat('fr-FR', {dateStyle: 'medium', timeStyle: 'short'});
 let token;
 let runs = [];
@@ -71,8 +75,23 @@ function render() {
   byId('completed').textContent = runs.filter(run => run.status === 'Terminé').length;
   byId('failed').textContent = runs.filter(run => run.status === 'Échec').length;
   byId('total').textContent = runs.length;
+  for (const card of agentCards) {
+    const engine = card.dataset.engine;
+    const available = online && installed[engine];
+    const active = runs.filter(run => run.engine === engine && isActive(run)).length;
+    const state = card.querySelector('.agent-state');
+    state.textContent = active && available ? 'En activité' : available ? 'Disponible' : online ? 'Introuvable' : 'Hors ligne';
+    state.dataset.tone = available ? (active ? 'live' : 'good') : '';
+    card.dataset.active = String(available && active > 0);
+    card.querySelector('.agent-launch').disabled = !available || busy;
+    card.querySelector('.agent-runs').textContent = active + (active > 1 ? ' tâches actives' : ' tâche active');
+  }
+  clearAgent.hidden = !agentFilter;
+  clearAgent.textContent = agentFilter ? agentFilter + ' ×' : '';
+  clearAgent.setAttribute('aria-label', 'Retirer le filtre par assistant');
   const query = search.value.trim().toLocaleLowerCase('fr');
   const visible = runs.filter(run =>
+    (!agentFilter || run.engine === agentFilter) &&
     (filter.value === 'all' || (filter.value === 'active' ? isActive(run) : run.status === filter.value)) &&
     [run.name, run.engine, run.directory].some(value => value.toLocaleLowerCase('fr').includes(query))
   );
@@ -97,6 +116,11 @@ function render() {
       button.className = 'run';
       button.dataset.runId = run.id;
       button.setAttribute('aria-pressed', String(selected === run.id));
+      const avatar = document.createElement('span');
+      avatar.className = 'run-avatar';
+      avatar.dataset.avatar = avatarByEngine[run.engine] ?? '';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.textContent = run.engine === 'Codex' ? '✦' : '✳';
       const description = document.createElement('span');
       const title = document.createElement('strong');
       title.textContent = run.name;
@@ -105,7 +129,7 @@ function render() {
       description.append(title, meta);
       const status = document.createElement('span');
       showStatus(status, run);
-      button.append(description, status);
+      button.append(avatar, description, status);
       button.addEventListener('click', () => select(run.id));
       list.append(button);
       if (run.id === focused) button.focus();
@@ -201,10 +225,12 @@ function updateRun(run) {
   runs = [run, ...runs.filter(item => item.id !== run.id)].sort((a, b) => b.started - a.started);
 }
 
-function openLaunch(run) {
+function openLaunch(run, preferredEngine) {
   form.reset();
   if (run) {
     for (const field of ['name', 'engine', 'directory', 'prompt']) form.elements[field].value = run[field];
+  } else if (preferredEngine) {
+    engines.value = preferredEngine;
   } else if (!installed[engines.value]) {
     engines.selectedIndex = [...engines.options].findIndex(option => !option.disabled);
   }
@@ -214,6 +240,21 @@ function openLaunch(run) {
 }
 
 newRun.addEventListener('click', () => openLaunch());
+for (const card of agentCards) {
+  card.querySelector('.agent-launch').addEventListener('click', () => openLaunch(null, card.dataset.engine));
+  card.querySelector('.agent-runs').addEventListener('click', () => {
+    agentFilter = card.dataset.engine;
+    search.value = '';
+    filter.value = 'active';
+    render();
+    byId('history-title').focus();
+  });
+}
+clearAgent.addEventListener('click', () => {
+  agentFilter = undefined;
+  render();
+  filter.focus();
+});
 for (const id of ['close-dialog', 'cancel-dialog']) byId(id).addEventListener('click', () => launchDialog.close());
 byId('reuse').addEventListener('click', () => openLaunch(runs.find(run => run.id === selected)));
 engines.addEventListener('change', applyConnection);
@@ -231,6 +272,7 @@ form.addEventListener('submit', async event => {
     const run = await api('/api/run', Object.fromEntries(new FormData(form)));
     updateRun(run);
     search.value = '';
+    agentFilter = undefined;
     filter.value = 'all';
     launchDialog.close();
     select(run.id);

@@ -112,3 +112,32 @@ dialog::backdrop { background: #132b22a8; }
   .environment-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 395px) { .toolbar, .form-grid { grid-template-columns: 1fr; } .detail-title { flex-wrap: wrap; } }
+
+.agent-section { margin-bottom: 19px; scroll-margin-top: 16px; }
+.agent-section > h2 { margin-bottom: 10px; }
+.agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+[data-avatar="codex"] { --portrait: #dcefdc; --halo: #b6d7b7; --robot: #255743; --eyes: #d4febd; }
+[data-avatar="claude"] { --portrait: #f6e2d5; --halo: #e9c1ac; --robot: #8f492f; --eyes: #ffead6; }
+.agent-card { display: grid; grid-template-columns: clamp(87px, 12vw, 142px) minmax(0, 1fr); background: #fff; border: 1px solid var(--line); border-radius: 14px; min-width: 0; overflow: hidden; box-shadow: 0 3px 10px #182e2109; }
+.portrait { display: grid; place-items: center; position: relative; isolation: isolate; min-height: 122px; overflow: hidden; background: radial-gradient(ellipse at 40% 30%, #ffffffa6, transparent 72%), var(--portrait); }
+.portrait::before, .portrait::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 89px; height: 89px; transform: translate(-50%, -50%); border: 1px solid var(--halo); border-radius: 50%; z-index: -1; }
+.portrait::after { width: 115px; height: 115px; opacity: .65; }
+.robot { width: 64px; height: 48px; position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--robot); border: 2px solid #ffffffa8; border-radius: 16px; box-shadow: 0 8px 19px #17291f35; transform: rotate(-9deg); }
+.robot::before { content: ""; position: absolute; width: 2px; height: 11px; background: var(--robot); bottom: 100%; left: 50%; }
+.robot::after { content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--robot); left: calc(50% - 2px); bottom: calc(100% + 9px); }
+.robot i { width: 7px; height: 11px; background: var(--eyes); border-radius: 6px; }
+[data-avatar="claude"] .robot { width: 57px; border-radius: 24px 24px 19px 19px; transform: rotate(9deg); }
+[data-avatar="claude"] .robot i { width: 10px; height: 7px; border-radius: 7px 7px 3px 3px; }
+.agent-card[data-active="true"] .robot { box-shadow: 0 8px 19px #17291f35, 0 0 0 4px var(--halo); }
+.agent-info { padding: 12px; align-self: center; }
+.agent-name, .agent-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; }
+.agent-name h3 { font-size: 1rem; }
+.agent-info p { font-size: .85rem; color: var(--muted); margin: 2px 0 8px; }
+.agent-launch { padding: 5px 10px; }
+.agent-runs { color: var(--green); padding: 5px 1px; border: 0; background: transparent; font-size: .85rem; }
+.agent-runs:hover { text-decoration: underline; }
+.panel-title { flex-wrap: wrap; }
+#clear-agent { padding: 3px 8px; }
+.run-avatar { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 8px; background: var(--portrait, #eef1ec); color: var(--robot, var(--ink)); flex: none; }
+.run-avatar + span { flex: 1; min-width: 0; }
+@media (max-width: 580px) { .agent-grid { grid-template-columns: 1fr; } }

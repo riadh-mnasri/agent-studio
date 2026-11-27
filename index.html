@@ -14,6 +14,7 @@
     <a href="#activity" class="brand"><span class="mark" aria-hidden="true">✳</span><span>Agent Studio<small>Console d’exécution</small></span></a>
     <nav aria-label="Navigation principale">
       <a href="#activity"><span aria-hidden="true">◫</span> Activité</a>
+      <a href="#agents"><span aria-hidden="true">✦</span> Agents</a>
       <a href="#environments"><span aria-hidden="true">▤</span> Environnements</a>
     </nav>
     <div class="sidebar-footer"><span class="connection-dot" id="indicator"></span><span id="connection" role="status">Connexion…</span></div>
@@ -25,6 +26,27 @@
         <div><h1>Exécutions</h1><p>Pilote tes agents et suis chaque tâche jusqu’à sa fin.</p></div>
         <button class="primary" id="new-run" type="button" disabled><span aria-hidden="true">＋</span> Nouvelle exécution</button>
       </header>
+      <section class="agent-section" id="agents" aria-labelledby="agents-title">
+        <h2 id="agents-title">Tes agents</h2>
+        <div class="agent-grid">
+          <article class="agent-card" data-engine="Codex" data-avatar="codex">
+            <div class="portrait" aria-hidden="true"><span class="robot"><i></i><i></i></span></div>
+            <div class="agent-info">
+              <div class="agent-name"><h3>Codex</h3><span class="badge agent-state">Connexion…</span></div>
+              <p>OpenAI</p>
+              <div class="agent-actions"><button class="primary agent-launch" type="button" aria-label="Lancer Codex" disabled>Lancer</button><button class="agent-runs" type="button" aria-label="Afficher les tâches Codex">0 tâche active</button></div>
+            </div>
+          </article>
+          <article class="agent-card" data-engine="Claude Code" data-avatar="claude">
+            <div class="portrait" aria-hidden="true"><span class="robot"><i></i><i></i></span></div>
+            <div class="agent-info">
+              <div class="agent-name"><h3>Claude Code</h3><span class="badge agent-state">Connexion…</span></div>
+              <p>Anthropic</p>
+              <div class="agent-actions"><button class="primary agent-launch" type="button" aria-label="Lancer Claude Code" disabled>Lancer</button><button class="agent-runs" type="button" aria-label="Afficher les tâches Claude Code">0 tâche active</button></div>
+            </div>
+          </article>
+        </div>
+      </section>
       <section class="metrics" aria-label="Vue d’ensemble">
         <div><span>En cours</span><strong id="active">0</strong></div>
         <div><span>Réussies</span><strong id="completed">0</strong></div>
@@ -35,7 +57,7 @@
       <div class="activity-grid">
         <section class="panel" aria-labelledby="history-title">
           <div class="panel-head">
-            <div class="panel-title"><h2 id="history-title">Historique</h2><span id="count" class="number">0</span></div>
+            <div class="panel-title"><h2 id="history-title" tabindex="-1">Historique</h2><span id="count" class="number">0</span><button class="secondary" id="clear-agent" type="button" hidden></button></div>
             <div class="toolbar">
               <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Rechercher une exécution" placeholder="Rechercher…"></label>
               <select id="filter" aria-label="Filtrer par état"><option value="all">Tous les états</option><option value="active">En cours</option><option value="Terminé">Réussies</option><option value="Échec">Échecs</option><option value="Arrêté">Arrêtées</option><option value="Interrompu">Interrompues</option></select>
