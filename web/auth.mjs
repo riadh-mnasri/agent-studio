@@ -53,7 +53,7 @@ function accountPage({setup = false, error = '', status = 200} = {}) {
   const form = setup ? '<label>Code de configuration<input name="code" required autocomplete="off" maxlength="100"></label>' : '';
   const signup = setup ? '<a href="/connexion">Revenir à la connexion</a>' : '<a href="/configuration">Première configuration</a>';
   return new Response(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Agent Studio</title><link rel="stylesheet" href="/style.css"></head><body class="auth-page"><main class="auth-card"><div class="brand"><span class="mark" aria-hidden="true">✳</span><span>Agent Studio</span></div><h1>${title}</h1><form class="auth-form" method="post" action="${action}">${form}<label>Identifiant<input name="username" autocomplete="username" required maxlength="32"></label><label>Mot de passe<input name="password" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required maxlength="256" ${setup ? 'minlength="12"' : ''}></label>${error ? '<p class="error" role="alert">'+error+'</p>' : ''}<button class="primary" type="submit">${setup ? 'Créer le compte' : 'Se connecter'}</button></form>${signup}</main></body></html>`,
-    {status, headers: {...security, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'no-referrer'}});
+    {status, headers: {...security, 'Content-Type': 'text/html; charset=utf-8', 'Referrer-Policy': 'same-origin'}});
 }
 
 async function consumeAttempt(request, env, kind) {
@@ -69,7 +69,9 @@ async function consumeAttempt(request, env, kind) {
 async function routeAccount(request, env, url) {
   const path = url.pathname;
   if (!['/connexion', '/configuration', '/session/signout'].includes(path)) return null;
-  if (request.method === 'POST' && request.headers.get('Origin') !== url.origin) return json({error: 'Origine refusée.'}, 403);
+  if (request.method === 'POST' && request.headers.get('Origin') !== url.origin) {
+    return accountPage({setup: path === '/configuration', error: 'Ouvre le formulaire depuis la page de connexion Agent Studio, puis réessaie.', status: 403});
+  }
   if (path === '/session/signout') {
     if (request.method !== 'POST') return json({error: 'Méthode refusée.'}, 405);
     const token = cookieValue(request);
