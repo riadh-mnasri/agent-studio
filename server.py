@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 APP = Path(__file__).resolve().parent
-WORKSPACE = APP.parent
+WORKSPACE = Path(os.environ.get("AGENT_STUDIO_WORKSPACE", str(APP.parent))).expanduser().resolve()
 DATA = APP / ".data"
 PORT = int(os.environ.get("AGENT_STUDIO_PORT", "8765"))
 TOKEN = secrets.token_urlsafe(32)
@@ -23,6 +23,8 @@ STATIC_FILES = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/assets/codex.jpg": ("assets/codex.jpg", "image/jpeg"),
     "/assets/claude.jpg": ("assets/claude.jpg", "image/jpeg"),
+    "/assets/guide-live.jpg": ("assets/guide-live.jpg", "image/jpeg"),
+    "/assets/guide-detail.jpg": ("assets/guide-detail.jpg", "image/jpeg"),
 }
 ACTIVE = {"En cours", "Arrêt en cours"}
 runs = {}
@@ -61,7 +63,7 @@ def refresh():
         save()
 
 
-def launch(data):
+def mission_fields(data):
     if not isinstance(data, dict):
         raise ValueError("Données invalides.")
     fields = {}
@@ -74,13 +76,29 @@ def launch(data):
     engine = fields["engine"]
     if engine not in COMMANDS:
         raise ValueError("Assistant inconnu.")
+    return fields
+
+
+def save_draft(data, key=None):
+    fields = mission_fields(data)
+    key = key or secrets.token_hex(12)
+    created = runs.get(key, {}).get("started", time.time())
+    draft = dict(fields, id=key, status="À lancer", started=created)
+    runs[key] = draft
+    save()
+    return draft
+
+
+def launch(data, key=None):
+    fields = mission_fields(data)
+    engine = fields["engine"]
     directory = (WORKSPACE / Path(fields["directory"]).expanduser()).resolve()
     if not directory.is_relative_to(WORKSPACE) or not directory.is_dir():
         raise ValueError("Choisis un dossier existant dans ton espace de travail.")
     executable = shutil.which(COMMANDS[engine][0])
     if executable is None:
         raise ValueError(f"{engine} est introuvable dans le PATH.")
-    key = secrets.token_hex(12)
+    key = key or secrets.token_hex(12)
     run = dict(fields, id=key, directory=str(directory), status="En cours", started=time.time())
     runs[key] = run
     save()
@@ -129,7 +147,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         path = url.path
         if path == "/api":
-            self.reply(200, {"token": TOKEN, "workspace": str(WORKSPACE),
+            self.reply(200, {"token": TOKEN, "workspace": str(WORKSPACE), "missionWorkflow": True,
                              "engines": {k: bool(shutil.which(v[0])) for k, v in COMMANDS.items()},
                              "runs": list(reversed(list(runs.values())))})
         elif path.startswith("/api/log/") and (key := path.split("/")[-1]) in runs:
@@ -166,7 +184,28 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/run":
                 self.reply(201, launch(data))
                 return
+            if self.path == "/api/draft":
+                self.reply(201, save_draft(data))
+                return
             key = self.path.rsplit("/", 1)[-1]
+            run = runs.get(key)
+            if self.path in {f"/api/draft/{key}", f"/api/start/{key}"}:
+                if not run or run["status"] != "À lancer":
+                    self.reply(409, {"error": "Cette mission n’est plus à lancer."})
+                elif self.path.startswith("/api/start/"):
+                    self.reply(201, launch(data, key))
+                else:
+                    self.reply(200, save_draft(data, key))
+                return
+            if self.path == f"/api/review/{key}":
+                if not run or run["status"] != "Terminé":
+                    self.reply(409, {"error": "Ce résultat ne peut pas être validé."})
+                else:
+                    if not run.get("reviewed"):
+                        run["reviewed"] = time.time()
+                        save()
+                    self.reply(200, run)
+                return
             if self.path == f"/api/stop/{key}" and key in runs:
                 if key in processes and runs[key]["status"] == "En cours":
                     process, _ = processes[key]

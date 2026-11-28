@@ -87,6 +87,7 @@ class SupervisorTest(unittest.TestCase):
         for path, expected in [
             ("/", b"Agent Studio"), ("/app.js", b"loadLog"), ("/style.css", b".sidebar"),
             ("/assets/codex.jpg", b"\xff\xd8"), ("/assets/claude.jpg", b"\xff\xd8"),
+            ("/assets/guide-live.jpg", b"\xff\xd8"), ("/assets/guide-detail.jpg", b"\xff\xd8"),
         ]:
             status, response = self.request(path)
             self.assertEqual(status, 200)
@@ -97,6 +98,24 @@ class SupervisorTest(unittest.TestCase):
         self.assertEqual(self.json_request("/api/run", payload, trusted=False)[0], 403)
         self.assertEqual(self.json_request("/api/run", dict(payload, directory=".."))[0], 400)
         self.assertEqual(server.runs, {})
+
+    def test_draft_launch_and_review(self):
+        payload = dict(name="Analyse", engine="Codex", directory="project", prompt="bonjour")
+        status, draft = self.json_request("/api/draft", payload)
+        self.assertEqual((status, draft["status"]), (201, "À lancer"))
+        key = draft["id"]
+        self.assertEqual(server.processes, {})
+        status, edited = self.json_request(f"/api/draft/{key}", dict(payload, name="Analyse relue"))
+        self.assertEqual((status, edited["name"]), (200, "Analyse relue"))
+        self.assertEqual(self.json_request(f"/api/review/{key}", {})[0], 409)
+        status, started = self.json_request(f"/api/start/{key}", dict(payload, name=edited["name"]))
+        self.assertEqual((status, started["id"]), (201, key))
+        self.assertEqual(self.json_request(f"/api/start/{key}", payload)[0], 409)
+        self.wait_for(lambda: self.json_request("/api")[1]["runs"][0]["status"] == "Terminé")
+        status, reviewed = self.json_request(f"/api/review/{key}", {})
+        self.assertEqual(status, 200)
+        self.assertIsInstance(reviewed["reviewed"], float)
+        self.assertEqual(self.json_request(f"/api/review/{key}", {})[1]["reviewed"], reviewed["reviewed"])
 
     def test_launch_logs_stop_and_history(self):
         for engine, prompt in [("Codex", "analyse"), ("Claude Code", "wait")]:

@@ -12,6 +12,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 SITE = "https://agent-studio-riadh.riadh-mnasri.chatgpt.site"
 LOCAL = f"http://127.0.0.1:{int(os.environ.get('AGENT_STUDIO_PORT', '8765'))}"
+TARGET = os.environ.get("AGENT_STUDIO_TARGET", "local")
 RESPONSE_LIMIT = 850_000
 
 
@@ -46,7 +47,8 @@ def local_job(job):
         if path == "/api" and status == 200:
             result.update(token="remote", connected=True)
         return status, result
-    if method == "POST" and (path == "/api/run" or re.fullmatch(r"/api/stop/[a-f0-9]{24}", path)):
+    if method == "POST" and (path in {"/api/run", "/api/draft"} or
+                             re.fullmatch(r"/api/(?:stop|draft|start|review)/[a-f0-9]{24}", path)):
         status, state = request(LOCAL + "/api")
         if status != 200:
             return status, state
@@ -56,14 +58,17 @@ def local_job(job):
 
 
 def main():
-    key_path = Path(__file__).resolve().parents[1] / ".data" / "web-connector.key"
+    if TARGET not in {"local", "cloud"}:
+        raise SystemExit("AGENT_STUDIO_TARGET doit valoir local ou cloud.")
+    filename = "cloud-connector.key" if TARGET == "cloud" else "web-connector.key"
+    key_path = Path(__file__).resolve().parents[1] / ".data" / filename
     if key_path.is_file() and not stat.S_IMODE(key_path.stat().st_mode) & 0o077:
         key = key_path.read_text().strip()
     else:
         key = getpass.getpass("Clé du connecteur : ")
     if not key:
         raise SystemExit("La clé du connecteur est requise.")
-    headers = {"Authorization": "Bearer " + key}
+    headers = {"Authorization": "Bearer " + key, "X-Agent-Target": TARGET}
     print("Connexion à Agent Studio Web…", flush=True)
     connected = False
     while True:

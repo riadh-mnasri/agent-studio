@@ -16,17 +16,51 @@
       <a href="#activity"><span aria-hidden="true">◫</span> Activité</a>
       <a href="#agents"><span aria-hidden="true">✦</span> Agents</a>
       <a href="#missions"><span aria-hidden="true">◇</span> Missions</a>
+      <a href="#guide"><span aria-hidden="true">?</span> Guide</a>
       <a href="#environments"><span aria-hidden="true">▤</span> Environnements</a>
     </nav>
     <div class="sidebar-footer"><span class="connection-dot" id="indicator"></span><span id="connection" role="status">Connexion…</span></div>
   </aside>
   <main id="activity">
-    <div class="top"><span>Console <span class="divider">/</span> Équipe</span><span class="local-label">Espace local</span></div>
+    <div class="top"><span>Console <span class="divider">/</span> Équipe</span><div class="top-actions"><label class="select-label"><span>Langue</span><select id="language" aria-label="Langue"><option value="fr">Français</option><option value="en">English</option></select></label><label class="select-label"><span>Exécution</span><select id="target" aria-label="Environnement"><option value="local">Poste local</option><option value="cloud" disabled>Cloud</option></select></label></div></div>
     <div class="content">
       <header class="hero">
         <div><h1>Équipe d’agents</h1><p>Assigne des missions et suis le travail de ton équipe en direct.</p></div>
         <button class="primary" id="new-run" type="button" disabled><span aria-hidden="true">＋</span> Nouvelle exécution</button>
       </header>
+      <section class="workboard panel" aria-labelledby="workboard-title">
+        <div class="panel-head"><h2 id="workboard-title">Salle de contrôle</h2></div>
+        <div class="workboard-layout">
+          <div class="workboard-team" aria-label="Filtrer par assistant">
+            <button type="button" class="team-filter" data-board-engine="">Toute l’équipe</button>
+            <button type="button" class="team-filter" data-board-engine="Codex"><span class="live-avatar" data-avatar="codex" aria-hidden="true"></span>Codex</button>
+            <button type="button" class="team-filter" data-board-engine="Claude Code"><span class="live-avatar" data-avatar="claude" aria-hidden="true"></span>Claude Code</button>
+          </div>
+          <div class="workboard-queue">
+            <div class="workboard-tabs" aria-label="État des missions">
+              <button type="button" data-lane="active">En cours <strong></strong></button>
+              <button type="button" data-lane="draft">À lancer <strong></strong></button>
+              <button type="button" data-lane="review">À revoir <strong></strong></button>
+              <button type="button" data-lane="done">Terminées <strong></strong></button>
+            </div>
+            <div id="workboard-runs"></div>
+          </div>
+          <div id="workboard-detail" class="workboard-detail">
+            <p id="workboard-empty" class="muted">Sélectionne une mission pour voir ses détails.</p>
+            <div id="workboard-selection" hidden>
+              <div class="detail-title"><h3 id="workboard-name"></h3><span id="workboard-status"></span></div>
+              <p class="muted" id="workboard-engine"></p>
+              <p class="workboard-prompt" id="workboard-prompt"></p>
+              <div class="workboard-actions">
+                <button class="primary" type="button" id="workboard-open">Ouvrir le suivi</button>
+                <button class="secondary" type="button" id="workboard-review" hidden>Valider le résultat</button>
+                <button class="danger" type="button" id="workboard-stop" hidden>Arrêter</button>
+              </div>
+              <pre id="workboard-log" aria-label="Aperçu du journal" hidden></pre>
+            </div>
+          </div>
+        </div>
+      </section>
       <section class="live-board" id="live-board" aria-labelledby="live-title" hidden>
         <div class="live-board-head"><div><span class="activity-dot" aria-hidden="true"></span><h2 id="live-title">En direct</h2></div><span id="live-count"></span></div>
         <div class="live-board-runs" id="live-board-runs"></div>
@@ -112,11 +146,20 @@
         </div>
         <div class="library-grid" id="mission-library"></div>
       </section>
+      <section class="panel guide" id="guide" aria-labelledby="guide-title">
+        <div class="panel-head"><h2 id="guide-title">Guide illustré</h2><p class="muted">De la première mission à la validation de son résultat.</p></div>
+        <ol class="guide-steps">
+          <li><h3>Connecter un poste</h3><p>Ouvre Environnements. Le poste local doit être connecté pour lancer un agent. Depuis la version web, démarre aussi le connecteur sur le Mac.</p><a href="#environments">Voir les environnements</a></li>
+          <li><h3>Préparer et assigner une mission</h3><p>Choisis une idée dans Missions ou crée une exécution. Indique le dossier, l’agent et le résultat attendu. Enregistre la mission dans À lancer pour y revenir plus tard.</p><a href="#missions">Parcourir les missions</a></li>
+          <li><h3>Suivre le travail</h3><p>Dans En cours, sélectionne une mission. Ouvre son suivi pour lire les messages et les actions observées, ou demande l’arrêt si nécessaire.</p><a class="guide-image" href="/assets/guide-live.jpg" target="_blank" rel="noopener"><img src="/assets/guide-live.jpg" loading="lazy" alt="Deux missions Codex en cours dans Agent Studio" width="1500" height="708"></a></li>
+          <li><h3>Vérifier le résultat</h3><p>Dans À revoir, ouvre le journal et vérifie que le résultat répond à ta consigne. Clique sur Valider le résultat pour le classer dans Terminées.</p><a class="guide-image" href="/assets/guide-detail.jpg" target="_blank" rel="noopener"><img src="/assets/guide-detail.jpg" loading="lazy" alt="Vue de suivi avec chronologie et journal" width="970" height="720"></a></li>
+        </ol>
+      </section>
       <section class="panel environments" id="environments" aria-labelledby="environments-title">
         <div class="panel-head"><h2 id="environments-title">Environnements</h2></div>
         <div class="environment-grid">
           <div class="environment"><div class="environment-title"><h3>Poste local</h3><span id="local-state" class="badge">Connexion…</span></div><p id="workspace"></p><ul id="engine-list"></ul></div>
-          <div class="environment"><div class="environment-title"><h3>Cloud</h3><span class="badge">Non configuré</span></div><p>Un exécuteur cloud doit être connecté pour lancer des tâches à distance.</p></div>
+          <div class="environment"><div class="environment-title"><h3>Cloud</h3><span id="cloud-state" class="badge">Non configuré</span></div><p>Un exécuteur cloud doit être connecté pour lancer des tâches à distance.</p></div>
         </div>
       </section>
     </div>
@@ -185,7 +228,7 @@
     <p id="directory-hint" class="muted"></p>
     <label>Consigne<textarea name="prompt" required maxlength="24000" rows="6" placeholder="Décris la tâche, le résultat attendu et les contraintes."></textarea></label>
     <p id="form-error" class="error" role="alert" hidden></p>
-    <div class="dialog-actions"><button type="button" class="secondary" id="cancel-dialog">Annuler</button><button type="submit" class="primary" id="submit">Lancer l’agent</button></div>
+    <div class="dialog-actions"><button type="button" class="secondary" id="cancel-dialog">Annuler</button><button type="submit" class="primary" id="submit">Lancer l’agent</button><button type="submit" class="secondary" id="draft-save" hidden>Enregistrer à lancer</button></div>
   </form>
 </dialog>
 <dialog id="stop-dialog" aria-labelledby="stop-title">

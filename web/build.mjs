@@ -5,7 +5,9 @@ const files = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/assets/codex.jpg': ['assets/codex.jpg', 'image/jpeg'],
-  '/assets/claude.jpg': ['assets/claude.jpg', 'image/jpeg']
+  '/assets/claude.jpg': ['assets/claude.jpg', 'image/jpeg'],
+  '/assets/guide-live.jpg': ['assets/guide-live.jpg', 'image/jpeg'],
+  '/assets/guide-detail.jpg': ['assets/guide-detail.jpg', 'image/jpeg']
 };
 const assets = Object.fromEntries(await Promise.all(Object.entries(files).map(async ([route, [path, type]]) => [
   route, {type, bytes: route === '/' ?
